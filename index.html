@@ -478,11 +478,11 @@
     <header>
       <div class="hdr-row">
         <div>
-          <div class="hdr-title">⚡ Pumpino Pro <span class="pill p-gold" style="font-size:9px;padding:1px 6px;">V2.2</span></div>
+          <div class="hdr-title">⚡ Pumpino Pro <span class="pill p-gold" style="font-size:9px;padding:1px 6px;">V2.4</span></div>
           <div class="hdr-sub" id="hdrUpdated">جاري التحميل...</div>
         </div>
         <div style="display:flex;gap:5px;">
-          <button class="icon-btn" onclick="refreshAllLive_(this)" title="تحديث الأسعار ونسب 90 يوم">🔄 حي</button>
+          <button class="icon-btn" onclick="refreshAllLive_(this)" title="تحديث الأسعار وبيانات السوق">🔄 حي</button>
           <button class="icon-btn" onclick="openSettingsModal()" title="الإعدادات والتنبيهات">⚙️</button>
           <button class="icon-btn" onclick="doLogout()">خروج</button>
         </div>
@@ -529,6 +529,7 @@
       apiUrl: '',
       pin: '',
       tab: 'portfolio',
+      rangeDays: Math.max(7, Math.min(365, Number(localStorage.getItem('pumpino_range_days')) || 90)),
       showZero: false,
       tierFilter: 'ALL',
       data: null,
@@ -541,15 +542,20 @@
       guardTo: 'ETH',
       guardPct: 35,
       guardLockPct: 20,
-      // Compounding Multi-Hop Planner
-      planStartUsd: 0,
-      planLockPct: 20,
+      // Custom Price-to-Price Multi-Hop Planner & Live Tracker
+      planId: '',
+      planName: 'خطتي لمضاعفة الإكسات',
+      planStartCoin: 'OP',
+      planStartQty: 0,
+      planLockPct: 15,
+      planFinalSellPrice: 0,
+      planActiveHopIdx: 0,
       planHops: [
-        { coin: 'OP', gainPct: 80 },
-        { coin: 'ARB', gainPct: 70 },
-        { coin: 'LINK', gainPct: 65 },
-        { coin: 'ETH', gainPct: 50 }
+        { toCoin: 'ARB', sellPriceA: 0.13, buyPriceB: 0.42, done: false },
+        { toCoin: 'ETH', sellPriceA: 0.85, buyPriceB: 2600, done: false },
+        { toCoin: 'BTC', sellPriceA: 4200, buyPriceB: 88000, done: false }
       ],
+      planInitializedFromData: false,
       // Radar & Targets
       radarMinRating: 7,
       simTrimCoin: 'OP',
@@ -567,7 +573,7 @@
     const DEMO_SNAPSHOT = {
       updatedAt: 'معاينة حية الآن',
       mainCap: 4545,
-      config: { targetLarge: 50, targetMid: 35, targetLow: 15, targetCash: 0, lockProfitPct: 20, alertEmail: 'donazmone@gmail.com' },
+      config: { targetLarge: 50, targetMid: 35, targetLow: 15, targetCash: 0, lockProfitPct: 20, defaultRangeDays: 90, alertEmail: 'donazmone@gmail.com' },
       alertTriggerActive: false,
       assets: [
         { asset: 'OP', qty: 30506, avgEntry: 0.0711, livePrice: 0.073, invested: 2170, currentValue: 2227, tier: 'MID', wallet: 'Binance', rating: 7.5, alertHigh: 0.133, alertLow: 0.058, notes: 'المركز الأساسي — مراقبة VPVR للتبديل لـ Large' },
@@ -690,6 +696,8 @@
     function enterDemoMode() {
       ST.demoMode = true;
       ST.data = JSON.parse(JSON.stringify(DEMO_SNAPSHOT));
+      ST.planInitializedFromData = false;
+      initCustomPlanState_();
       document.getElementById('authScreen').classList.add('hidden');
       document.getElementById('appShell').classList.remove('hidden');
       document.getElementById('demoBanner').classList.remove('hidden');
@@ -718,6 +726,9 @@
       callApi_('getPortfolioAppData', [Boolean(refreshPrices)])
         .then(function(res) {
           ST.data = res;
+          if (!localStorage.getItem('pumpino_range_days') && res && res.config && res.config.defaultRangeDays) {
+            ST.rangeDays = Math.max(7, Math.min(365, Number(res.config.defaultRangeDays) || 90));
+          }
           document.getElementById('hdrUpdated').textContent = '🕒 آخر تحديث: ' + (res.updatedAt || '');
           syncDefaultSimCoins_();
           renderAll_();
@@ -740,6 +751,361 @@
       if (!active.some(function(a) { return a.asset === ST.simRevCoin; })) ST.simRevCoin = top;
       if (!active.some(function(a) { return a.asset === ST.simFreeRollCoin; })) ST.simFreeRollCoin = top;
       if (!active.some(function(a) { return a.asset === ST.simDcaCoin; })) ST.simDcaCoin = top;
+      initCustomPlanState_();
+    }
+
+    function initCustomPlanState_() {
+      if (ST.planInitializedFromData) return;
+      const serverPlans = (ST.data && Array.isArray(ST.data.plans)) ? ST.data.plans : [];
+      if (serverPlans.length > 0) {
+        applySavedPlanToEditor_(serverPlans[0], true);
+        ST.planInitializedFromData = true;
+        return;
+      }
+      try {
+        const rawLocal = localStorage.getItem('pumpino_custom_plan_v24');
+        if (rawLocal) {
+          const parsed = JSON.parse(rawLocal);
+          if (parsed && parsed.startCoin && Array.isArray(parsed.hops) && parsed.hops.length) {
+            applySavedPlanToEditor_(parsed, true);
+            ST.planInitializedFromData = true;
+            return;
+          }
+        }
+      } catch (e) {}
+
+      const active = getActiveAssets_().filter(function(a) { return a.tier !== 'CASH'; });
+      if (active.length > 0) {
+        const first = active[0];
+        const p0 = getCoinPrice_(first.asset) || first.livePrice || first.avgEntry || 0.07;
+        const pArb = getCoinPrice_('ARB') || 0.42;
+        const pEth = getCoinPrice_('ETH') || 2600;
+        const pBtc = getCoinPrice_('BTC') || 88000;
+        ST.planStartCoin = first.asset;
+        ST.planStartQty = first.qty;
+        ST.planHops = [
+          { toCoin: first.asset === 'ARB' ? 'SUI' : 'ARB', sellPriceA: Number((p0 * 1.9).toPrecision(4)), buyPriceB: Number(pArb.toPrecision(4)), done: false },
+          { toCoin: 'ETH', sellPriceA: Number((pArb * 1.85).toPrecision(4)), buyPriceB: Number(pEth.toPrecision(4)), done: false },
+          { toCoin: 'BTC', sellPriceA: Number((pEth * 1.65).toPrecision(4)), buyPriceB: Number(pBtc.toPrecision(5)), done: false }
+        ];
+        ST.planFinalSellPrice = Number((pBtc * 1.45).toPrecision(5));
+        ST.planInitializedFromData = true;
+      }
+    }
+
+    function applySavedPlanToEditor_(pl, silent) {
+      if (!pl) return;
+      ST.planId = pl.id || '';
+      ST.planName = pl.name || 'خطتي لمضاعفة الإكسات';
+      ST.planStartCoin = String(pl.startCoin || 'OP').toUpperCase();
+      ST.planStartQty = Number(pl.startQty) || 0;
+      ST.planLockPct = Number(pl.lockPct) || 0;
+      ST.planFinalSellPrice = Number(pl.finalSellPrice) || 0;
+      ST.planActiveHopIdx = Math.max(0, Number(pl.activeHopIdx) || 0);
+      ST.planHops = (pl.hops || []).map(function(hp) {
+        return {
+          toCoin: String(hp.toCoin || 'ETH').toUpperCase(),
+          sellPriceA: Number(hp.sellPriceA) || 0,
+          buyPriceB: Number(hp.buyPriceB) || 0,
+          done: Boolean(hp.done)
+        };
+      });
+      ensureSingleCoinLoaded_(ST.planStartCoin);
+      ST.planHops.forEach(function(hp) { ensureSingleCoinLoaded_(hp.toCoin); });
+      if (!silent) {
+        renderAll_();
+        showToast('📂 تم تحميل الخطة: ' + ST.planName);
+      }
+    }
+
+    function persistPlanDraftLocal_() {
+      try {
+        localStorage.setItem('pumpino_custom_plan_v24', JSON.stringify({
+          id: ST.planId,
+          name: ST.planName,
+          startCoin: ST.planStartCoin,
+          startQty: ST.planStartQty,
+          lockPct: ST.planLockPct,
+          finalSellPrice: ST.planFinalSellPrice,
+          activeHopIdx: ST.planActiveHopIdx,
+          hops: ST.planHops
+        }));
+      } catch (e) {}
+    }
+
+    function evaluateCustomRotationPlan_() {
+      const startCoin = String(ST.planStartCoin || 'OP').toUpperCase();
+      const liveStartPrice = getCoinPrice_(startCoin);
+      const startQty = ST.planStartQty > 0 ? ST.planStartQty : 1000;
+      const startLiveUsd = startQty * (liveStartPrice || 0);
+
+      let curCoin = startCoin;
+      let curQty = startQty;
+      let totalLockedUsd = 0;
+      let activeHopIdx = ST.planActiveHopIdx;
+      while (activeHopIdx < ST.planHops.length && ST.planHops[activeHopIdx].done) {
+        activeHopIdx++;
+      }
+
+      const steps = ST.planHops.map(function(hp, idx) {
+        const fromCoin = curCoin;
+        const toCoin = String(hp.toCoin || 'ETH').toUpperCase();
+        const sellPriceA = Math.max(0, Number(hp.sellPriceA) || 0);
+        const buyPriceB = Math.max(0, Number(hp.buyPriceB) || 0);
+        const targetRatio = (sellPriceA > 0 && buyPriceB > 0) ? (sellPriceA / buyPriceB) : 0;
+
+        const grossUsd = curQty * sellPriceA;
+        const prevCostBasis = idx === 0 ? startLiveUsd : (curQty * (ST.planHops[idx - 1].buyPriceB || sellPriceA));
+        const hopProfit = Math.max(0, grossUsd - prevCostBasis);
+        const lockedThisHop = hopProfit * (ST.planLockPct / 100);
+        const netUsdForB = Math.max(0, grossUsd - lockedThisHop);
+        const receivedQtyB = buyPriceB > 0 ? (netUsdForB / buyPriceB) : 0;
+
+        const livePriceA = getCoinPrice_(fromCoin);
+        const livePriceB = getCoinPrice_(toCoin);
+        const liveRatio = (livePriceA > 0 && livePriceB > 0) ? (livePriceA / livePriceB) : 0;
+
+        const priceProgressPct = sellPriceA > 0 ? Math.min(100, Math.max(0, (livePriceA / sellPriceA) * 100)) : 0;
+        const needPctA = (livePriceA > 0 && sellPriceA > livePriceA) ? (((sellPriceA - livePriceA) / livePriceA) * 100) : 0;
+
+        const ratioProgressPct = targetRatio > 0 ? Math.min(100, Math.max(0, (liveRatio / targetRatio) * 100)) : 0;
+        const needPctRatio = (liveRatio > 0 && targetRatio > liveRatio) ? (((targetRatio - liveRatio) / liveRatio) * 100) : 0;
+
+        const liveGrossUsd = curQty * livePriceA;
+        const liveNetUsdForB = Math.max(0, liveGrossUsd * (1 - (ST.planLockPct / 100) * 0.5));
+        const liveQtyBIfNow = livePriceB > 0 ? (liveNetUsdForB / livePriceB) : 0;
+        const qtyDiffVsPlanPct = receivedQtyB > 0 ? (((liveQtyBIfNow - receivedQtyB) / receivedQtyB) * 100) : 0;
+
+        const isPriceReady = (sellPriceA > 0 && livePriceA >= sellPriceA);
+        const isRatioReady = (targetRatio > 0 && liveRatio >= targetRatio);
+        const isReadyNow = !hp.done && (isPriceReady || isRatioReady);
+
+        const stepObj = {
+          idx: idx,
+          fromCoin: fromCoin,
+          toCoin: toCoin,
+          fromQty: curQty,
+          sellPriceA: sellPriceA,
+          buyPriceB: buyPriceB,
+          targetRatio: targetRatio,
+          grossUsd: grossUsd,
+          lockedThisHop: lockedThisHop,
+          netUsdForB: netUsdForB,
+          receivedQtyB: receivedQtyB,
+          done: Boolean(hp.done),
+          isCurrentActive: (idx === activeHopIdx && !hp.done),
+          livePriceA: livePriceA,
+          livePriceB: livePriceB,
+          liveRatio: liveRatio,
+          priceProgressPct: Math.round(priceProgressPct * 10) / 10,
+          needPctA: Math.round(needPctA * 10) / 10,
+          ratioProgressPct: Math.round(ratioProgressPct * 10) / 10,
+          needPctRatio: Math.round(needPctRatio * 10) / 10,
+          liveQtyBIfNow: liveQtyBIfNow,
+          qtyDiffVsPlanPct: Math.round(qtyDiffVsPlanPct * 10) / 10,
+          isPriceReady: isPriceReady,
+          isRatioReady: isRatioReady,
+          isReadyNow: isReadyNow
+        };
+
+        totalLockedUsd += lockedThisHop;
+        curCoin = toCoin;
+        curQty = receivedQtyB;
+        return stepObj;
+      });
+
+      const lastHop = steps[steps.length - 1];
+      const finalCoin = lastHop ? lastHop.toCoin : startCoin;
+      const finalQty = lastHop ? lastHop.receivedQtyB : startQty;
+      const lastBuyPrice = lastHop ? lastHop.buyPriceB : liveStartPrice;
+      const effFinalSell = ST.planFinalSellPrice > 0 ? ST.planFinalSellPrice : lastBuyPrice;
+      const finalCoinUsd = finalQty * effFinalSell;
+      const totalPlannedWealth = finalCoinUsd + totalLockedUsd;
+      const totalPlannedX = startLiveUsd > 0 ? (totalPlannedWealth / startLiveUsd) : 0;
+
+      const activeStep = steps[activeHopIdx] || null;
+      const currentLiveHoldingUsd = activeStep
+        ? (activeStep.fromQty * activeStep.livePriceA)
+        : (finalQty * (getCoinPrice_(finalCoin) || effFinalSell));
+
+      return {
+        startCoin: startCoin,
+        startQty: startQty,
+        liveStartPrice: liveStartPrice,
+        startLiveUsd: startLiveUsd,
+        steps: steps,
+        activeHopIdx: activeHopIdx,
+        activeStep: activeStep,
+        finalCoin: finalCoin,
+        finalQty: finalQty,
+        effFinalSell: effFinalSell,
+        finalCoinUsd: finalCoinUsd,
+        totalLockedUsd: totalLockedUsd,
+        totalPlannedWealth: totalPlannedWealth,
+        totalPlannedX: totalPlannedX,
+        currentLiveHoldingUsd: currentLiveHoldingUsd
+      };
+    }
+
+    function onChangePlanStartCoin_(rawSym) {
+      const sym = String(rawSym || '').trim().toUpperCase().replace(/[^A-Z0-9._-]/g, '');
+      if (!sym) return;
+      ST.planStartCoin = sym;
+      const exist = (ST.data && ST.data.assets || []).find(function(x) { return x.asset === sym; });
+      if (exist && exist.qty > 0) ST.planStartQty = exist.qty;
+      ensureSingleCoinLoaded_(sym);
+      persistPlanDraftLocal_();
+      renderChains_();
+    }
+
+    function onChangePlanStartQty_(val) {
+      ST.planStartQty = Math.max(0, Number(val) || 0);
+      persistPlanDraftLocal_();
+      renderChains_();
+    }
+
+    function onChangePlanFinalSell_(val) {
+      ST.planFinalSellPrice = Math.max(0, Number(val) || 0);
+      persistPlanDraftLocal_();
+      renderChains_();
+    }
+
+    function onEditPlanHopCoin_(idx, rawSym) {
+      const sym = String(rawSym || '').trim().toUpperCase().replace(/[^A-Z0-9._-]/g, '');
+      if (!sym || !ST.planHops[idx]) return;
+      ST.planHops[idx].toCoin = sym;
+      const lp = getCoinPrice_(sym);
+      if (lp > 0) ST.planHops[idx].buyPriceB = Number(lp.toPrecision(5));
+      ensureSingleCoinLoaded_(sym);
+      fetchSingleCoinMarketData_(sym).then(function(sum) {
+        if (sum && sum.last > 0 && ST.planHops[idx]) {
+          ST.planHops[idx].buyPriceB = Number(sum.last.toPrecision(5));
+          if (idx === ST.planHops.length - 1) ST.planFinalSellPrice = Number((sum.last * 1.5).toPrecision(5));
+          persistPlanDraftLocal_();
+          renderChains_();
+        }
+      });
+      persistPlanDraftLocal_();
+      renderChains_();
+    }
+
+    function onEditPlanHopPrice_(idx, fieldKey, val) {
+      if (!ST.planHops[idx]) return;
+      ST.planHops[idx][fieldKey] = Math.max(0, Number(val) || 0);
+      persistPlanDraftLocal_();
+      renderChains_();
+    }
+
+    function onEditPlanHopRatio_(idx, val) {
+      const r = Number(val) || 0;
+      const hp = ST.planHops[idx];
+      if (!hp || r <= 0) return;
+      if (hp.sellPriceA > 0) {
+        hp.buyPriceB = Number((hp.sellPriceA / r).toPrecision(5));
+      } else if (hp.buyPriceB > 0) {
+        hp.sellPriceA = Number((hp.buyPriceB * r).toPrecision(5));
+      }
+      persistPlanDraftLocal_();
+      renderChains_();
+    }
+
+    function addPlanHop_() {
+      const prevCoin = ST.planHops.length > 0 ? ST.planHops[ST.planHops.length - 1].toCoin : ST.planStartCoin;
+      const pPrev = getCoinPrice_(prevCoin) || 1;
+      const nextCoin = prevCoin === 'ETH' ? 'BTC' : (prevCoin === 'BTC' ? 'SOL' : 'ETH');
+      const pNext = getCoinPrice_(nextCoin) || 2600;
+      ST.planHops.push({
+        toCoin: nextCoin,
+        sellPriceA: Number((pPrev * 1.5).toPrecision(5)),
+        buyPriceB: Number(pNext.toPrecision(5)),
+        done: false
+      });
+      ST.planFinalSellPrice = Number((pNext * 1.4).toPrecision(5));
+      persistPlanDraftLocal_();
+      renderChains_();
+    }
+
+    function removePlanHop_(idx) {
+      if (ST.planHops.length <= 1) return;
+      ST.planHops.splice(idx, 1);
+      if (ST.planActiveHopIdx >= ST.planHops.length) ST.planActiveHopIdx = Math.max(0, ST.planHops.length - 1);
+      persistPlanDraftLocal_();
+      renderChains_();
+    }
+
+    function togglePlanHopDone_(idx) {
+      if (!ST.planHops[idx]) return;
+      ST.planHops[idx].done = !ST.planHops[idx].done;
+      let nextIdx = 0;
+      while (nextIdx < ST.planHops.length && ST.planHops[nextIdx].done) nextIdx++;
+      ST.planActiveHopIdx = nextIdx;
+      persistPlanDraftLocal_();
+      renderChains_();
+      if (!ST.demoMode && ST.planId) {
+        saveCurrentPlanToSheet_(null);
+      }
+    }
+
+    function executePlanHopSwap_(idx) {
+      const ev = evaluateCustomRotationPlan_();
+      const st = ev.steps[idx];
+      if (!st) return;
+      const usePriceA = st.livePriceA > 0 ? st.livePriceA : st.sellPriceA;
+      const usePriceB = st.livePriceB > 0 ? st.livePriceB : st.buyPriceB;
+      const netUsd = Math.max(0, (st.fromQty * usePriceA) - st.lockedThisHop);
+      const estQtyB = usePriceB > 0 ? (netUsd / usePriceB) : st.receivedQtyB;
+      openPrefilledSwapModal_(st.fromCoin, st.toCoin, Number(st.fromQty.toFixed(4)), Number(estQtyB.toFixed(6)), Number(st.lockedThisHop.toFixed(2)));
+    }
+
+    function onSelectSavedPlan_(planId) {
+      const sp = ((ST.data && ST.data.plans) || []).find(function(x) { return x.id === planId; });
+      if (sp) applySavedPlanToEditor_(sp, false);
+    }
+
+    function startNewBlankPlan_() {
+      ST.planId = '';
+      ST.planName = 'خطة جديدة #' + (((ST.data && ST.data.plans) ? ST.data.plans.length : 0) + 1);
+      ST.planHops.forEach(function(hp) { hp.done = false; });
+      ST.planActiveHopIdx = 0;
+      persistPlanDraftLocal_();
+      renderChains_();
+      showToast('🆕 عدّل العملات والأسعار واضغط «💾 حفظ للمتابعة اللايف»');
+    }
+
+    function saveCurrentPlanToSheet_(btn) {
+      persistPlanDraftLocal_();
+      const payload = {
+        id: ST.planId || ('PL_' + Date.now()),
+        name: ST.planName || 'خطتي لمضاعفة الإكسات',
+        startCoin: ST.planStartCoin,
+        startQty: ST.planStartQty,
+        lockPct: ST.planLockPct,
+        finalSellPrice: ST.planFinalSellPrice,
+        activeHopIdx: ST.planActiveHopIdx,
+        status: 'ACTIVE',
+        hops: ST.planHops
+      };
+      if (ST.demoMode) {
+        ST.planId = payload.id;
+        ST.data.plans = [payload];
+        renderAll_();
+        showToast('💾 تم حفظ الخطة للمتابعة اللايف في وضع التجربة!');
+        return;
+      }
+      if (btn) btn.disabled = true;
+      showToast('⏳ جاري حفظ الخطة في شيت Pumpino...');
+      callApi_('saveRotationPlan', [payload])
+        .then(function(res) {
+          if (btn) btn.disabled = false;
+          if (res && res.id) ST.planId = res.id;
+          persistPlanDraftLocal_();
+          showToast('✅ تم حفظ الخطة وتفعيل المتابعة اللايف + تنبيهات الإيميل!');
+          loadPortfolio_(false);
+        })
+        .catch(function(err) {
+          if (btn) btn.disabled = false;
+          showToast('⚠️ ' + err.message);
+        });
     }
 
     function refreshAllLive_(btn) {
@@ -747,11 +1113,11 @@
       if (ST.demoMode) {
         loadLiveMarketAnalytics_(true).finally(function() {
           if (btn) btn.disabled = false;
-          showToast('✅ تم تحديث أسعار Binance ونسب الـ 90 يوم');
+          showToast('✅ تم تحديث أسعار السوق ونطاق ' + ST.rangeDays + ' يوم');
         });
         return;
       }
-      showToast('⏳ جاري تحديث الشيت ونسب الـ 90 يوم...');
+      showToast('⏳ جاري تحديث الشيت وبيانات السوق...');
       callApi_('syncLivePricesNow', [])
         .then(function() { return loadPortfolio_(false); })
         .finally(function() { if (btn) btn.disabled = false; });
@@ -797,14 +1163,13 @@
       const prev7 = closes[Math.max(0, closes.length - 8)];
       const prev14 = closes[Math.max(0, closes.length - 15)];
       const prev30 = closes[Math.max(0, closes.length - 31)];
-      const first = closes[0];
-      const high90 = Math.max.apply(null, highs);
-      const low90 = Math.min.apply(null, lows);
+      const prev90 = closes[Math.max(0, closes.length - 91)];
+      const h90 = highs.slice(-90);
+      const l90 = lows.slice(-90);
+      const high90 = Math.max.apply(null, h90);
+      const low90 = Math.min.apply(null, l90);
       const pos90 = (high90 > low90) ? ((last - low90) / (high90 - low90)) * 100 : 50;
       const dd90 = high90 > 0 ? ((last - high90) / high90) * 100 : 0;
-      const sampled = [];
-      for (let j = 0; j < closes.length; j += 3) sampled.push(closes[j]);
-      if (sampled[sampled.length - 1] !== last) sampled.push(last);
       return {
         last: last,
         source: sourceExchange || 'BINANCE',
@@ -812,12 +1177,94 @@
         chg7d: prev7 > 0 ? ((last - prev7) / prev7) * 100 : 0,
         chg14d: prev14 > 0 ? ((last - prev14) / prev14) * 100 : 0,
         chg30d: prev30 > 0 ? ((last - prev30) / prev30) * 100 : 0,
-        chg90d: first > 0 ? ((last - first) / first) * 100 : 0,
+        chg90d: prev90 > 0 ? ((last - prev90) / prev90) * 100 : 0,
         high90: high90,
         low90: low90,
         pos90: Math.round(pos90 * 10) / 10,
         dd90: Math.round(dd90 * 10) / 10,
-        closes: sampled
+        c: closes,
+        h: highs,
+        l: lows
+      };
+    }
+
+    function setRangeDays_(days) {
+      const d = Math.max(7, Math.min(365, Math.round(Number(days) || 90)));
+      ST.rangeDays = d;
+      localStorage.setItem('pumpino_range_days', String(d));
+      renderAll_();
+      showToast('📅 تم تغيير نطاق التحليل إلى ' + d + ' يوم');
+    }
+
+    function promptCustomRangeDays_() {
+      let h = '<div class="modal-head"><div style="font-size:15.5px;font-weight:900;color:var(--gold-soft);">📅 تحديد نطاق زمني مخصّص</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
+      h += '<div style="font-size:12px;color:var(--muted);margin-bottom:10px;">اختر أي عدد أيام بين <b>7</b> و <b>365</b> يوم — هيتحدّث فوراً في المحفظة، رادار النسب المتقاطعة، حارس التبديل، وصائد العملات المتأخرة.</div>';
+      h += '<div class="field"><label>عدد الأيام (7 – 365)</label><input id="customDaysInp" class="input" type="number" min="7" max="365" value="' + ST.rangeDays + '" style="text-align:center;font-size:20px;font-weight:900;direction:ltr;" /></div>';
+      h += '<div class="chips" style="justify-content:center;">';
+      [7, 14, 21, 30, 45, 60, 90, 120, 180, 365].forEach(function(d) {
+        h += '<button class="chip ' + (ST.rangeDays === d ? 'active' : '') + '" onclick="document.getElementById(\'customDaysInp\').value=' + d + ';">' + d + 'ي</button>';
+      });
+      h += '</div>';
+      h += '<button class="btn btn-gold btn-full" onclick="applyCustomRangeDays_()">✅ تطبيق النطاق</button>';
+      openModal_(h);
+    }
+
+    function applyCustomRangeDays_() {
+      const v = Number(document.getElementById('customDaysInp').value) || 90;
+      closeModal();
+      setRangeDays_(v);
+    }
+
+    function renderRangeBar_() {
+      const presets = [7, 14, 30, 60, 90, 180, 365];
+      const isCustom = presets.indexOf(ST.rangeDays) === -1;
+      let h = '<div class="chips" style="align-items:center;margin-bottom:10px;">';
+      h += '<span style="font-size:10.5px;color:var(--gold-soft);font-weight:900;white-space:nowrap;">📅 النطاق:</span>';
+      presets.forEach(function(d) {
+        h += '<button class="chip ' + (ST.rangeDays === d ? 'active' : '') + '" onclick="setRangeDays_(' + d + ')">' + d + 'ي</button>';
+      });
+      h += '<button class="chip ' + (isCustom ? 'active' : '') + '" onclick="promptCustomRangeDays_()">' + (isCustom ? ('✏️ ' + ST.rangeDays + 'ي') : '✏️ مخصّص') + '</button>';
+      h += '</div>';
+      return h;
+    }
+
+    function getCoinWindowStats_(sym, days) {
+      const m = ST.market[sym];
+      if (!m) return null;
+      const d = Math.max(7, Math.min(365, Number(days || ST.rangeDays) || 90));
+      const cArr = (Array.isArray(m.c) && m.c.length >= 2) ? m.c : (Array.isArray(m.closes) ? m.closes : []);
+      const hArr = (Array.isArray(m.h) && m.h.length >= 2) ? m.h : cArr;
+      const lArr = (Array.isArray(m.l) && m.l.length >= 2) ? m.l : cArr;
+      if (cArr.length < 2) {
+        return {
+          days: d,
+          last: m.last || 0,
+          high: m.high90 || 0,
+          low: m.low90 || 0,
+          pos: m.pos90 || 50,
+          dd: m.dd90 || 0,
+          chg: m.chg90d || 0
+        };
+      }
+      const cSlice = cArr.slice(-d);
+      const hSlice = hArr.slice(-d);
+      const lSlice = lArr.slice(-d);
+      const last = m.last || cSlice[cSlice.length - 1];
+      const first = cSlice[0];
+      const high = Math.max.apply(null, hSlice);
+      const low = Math.min.apply(null, lSlice);
+      const pos = (high > low) ? ((last - low) / (high - low)) * 100 : 50;
+      const dd = high > 0 ? ((last - high) / high) * 100 : 0;
+      const chg = first > 0 ? ((last - first) / first) * 100 : 0;
+      return {
+        days: cSlice.length,
+        reqDays: d,
+        last: last,
+        high: high,
+        low: low,
+        pos: Math.max(0, Math.min(100, Math.round(pos * 10) / 10)),
+        dd: Math.round(dd * 10) / 10,
+        chg: Math.round(chg * 10) / 10
       };
     }
 
@@ -854,7 +1301,7 @@
           const pair = mapBinanceSym_(sym) + 'USDT';
           // A) Binance with 48h freshness check (rejects delisted pairs like HNT)
           try {
-            const r = await fetch('https://api.binance.com/api/v3/klines?symbol=' + encodeURIComponent(pair) + '&interval=1d&limit=90');
+            const r = await fetch('https://api.binance.com/api/v3/klines?symbol=' + encodeURIComponent(pair) + '&interval=1d&limit=365');
             if (r.ok) {
               const klines = await r.json();
               if (Array.isArray(klines) && klines.length >= 7) {
@@ -872,7 +1319,7 @@
 
           // B) Bybit v5 Spot fallback (HNT, CORE, etc.)
           try {
-            const r2 = await fetch('https://api.bybit.com/v5/market/kline?category=spot&symbol=' + encodeURIComponent(pair) + '&interval=D&limit=90');
+            const r2 = await fetch('https://api.bybit.com/v5/market/kline?category=spot&symbol=' + encodeURIComponent(pair) + '&interval=D&limit=365');
             if (r2.ok) {
               const obj2 = await r2.json();
               const list2 = (obj2.result && Array.isArray(obj2.result.list)) ? obj2.result.list.slice().reverse() : [];
@@ -889,7 +1336,7 @@
           // C) OKX v5 Spot fallback
           try {
             const inst = mapBinanceSym_(sym) + '-USDT';
-            const r3 = await fetch('https://www.okx.com/api/v5/market/candles?instId=' + encodeURIComponent(inst) + '&bar=1D&limit=90');
+            const r3 = await fetch('https://www.okx.com/api/v5/market/candles?instId=' + encodeURIComponent(inst) + '&bar=1D&limit=300');
             if (r3.ok) {
               const obj3 = await r3.json();
               const list3 = Array.isArray(obj3.data) ? obj3.data.slice().reverse() : [];
@@ -941,8 +1388,9 @@
       return 'LOW';
     }
 
-    // حساب نسبة 90 يوم متقاطعة A/B بدقة
-    function calcCrossRatioStats_(symA, symB) {
+    // حساب نسبة النطاق الزمني المختار متقاطعة A/B بدقة
+    function calcCrossRatioStats_(symA, symB, daysOverride) {
+      const d = Math.max(7, Math.min(365, Number(daysOverride || ST.rangeDays) || 90));
       const mA = ST.market[symA];
       const mB = ST.market[symB];
       const pA = getCoinPrice_(symA);
@@ -950,18 +1398,21 @@
       if (!pA || !pB) return null;
       const curRatio = pA / pB;
 
-      let pct90 = 50;
+      let pctW = 50;
       let minR = curRatio * 0.8;
       let maxR = curRatio * 1.2;
       let medR = curRatio;
       let chg14Diff = 0;
 
-      if (mA && mB && Array.isArray(mA.closes) && Array.isArray(mB.closes)) {
-        const len = Math.min(mA.closes.length, mB.closes.length);
+      const arrA = mA ? ((Array.isArray(mA.c) && mA.c.length >= 2) ? mA.c : (mA.closes || [])) : [];
+      const arrB = mB ? ((Array.isArray(mB.c) && mB.c.length >= 2) ? mB.c : (mB.closes || [])) : [];
+
+      if (arrA.length >= 4 && arrB.length >= 4) {
+        const len = Math.min(d, arrA.length, arrB.length);
         const ratios = [];
         for (let i = 0; i < len; i++) {
-          const cA = mA.closes[mA.closes.length - len + i];
-          const cB = mB.closes[mB.closes.length - len + i];
+          const cA = arrA[arrA.length - len + i];
+          const cB = arrB[arrB.length - len + i];
           if (cA > 0 && cB > 0) ratios.push(cA / cB);
         }
         if (ratios.length >= 4) {
@@ -969,30 +1420,30 @@
           maxR = Math.max.apply(null, ratios);
           const sorted = ratios.slice().sort(function(a, b) { return a - b; });
           medR = sorted[Math.floor(sorted.length / 2)];
-          pct90 = (maxR > minR) ? ((curRatio - minR) / (maxR - minR)) * 100 : 50;
+          pctW = (maxR > minR) ? ((curRatio - minR) / (maxR - minR)) * 100 : 50;
         }
-        chg14Diff = (mB.chg14d || 0) - (mA.chg14d || 0); // موجب يعني B طلعت أكتر من A مؤخراً
+        chg14Diff = (mB.chg14d || 0) - (mA.chg14d || 0);
       }
 
-      // إذا عادت النسبة من مستواها الحالي إلى القاع أو المتوسط بعد التبديل لـ B، كم % عملات إضافية تكسب؟
       const extraIfToMedian = curRatio > medR && medR > 0 ? ((curRatio / medR) - 1) * 100 : 0;
       const extraIfToLow = curRatio > minR && minR > 0 ? ((curRatio / minR) - 1) * 100 : 0;
 
       let verdict = { cls: 'p-amber', cardCls: '', text: '🟡 منطقة متعادلة — راجع VPVR' };
-      if (pct90 >= 70) {
-        verdict = { cls: 'p-green', cardCls: 'golden', text: '🟢 قمة نسبة 90 يوم — تبديل ممتاز لـ ' + symB };
-      } else if (pct90 <= 25) {
-        verdict = { cls: 'p-red', cardCls: 'warn', text: '🔴 قاع نسبة 90 يوم — لا تفرّط في ' + symA + ' الآن' };
+      if (pctW >= 70) {
+        verdict = { cls: 'p-green', cardCls: 'golden', text: '🟢 قمة نسبة ' + d + ' يوم — تبديل ممتاز لـ ' + symB };
+      } else if (pctW <= 25) {
+        verdict = { cls: 'p-red', cardCls: 'warn', text: '🔴 قاع نسبة ' + d + ' يوم — لا تفرّط في ' + symA + ' الآن' };
       }
 
       return {
+        days: d,
         symA: symA,
         symB: symB,
         ratio: curRatio,
         minR: minR,
         maxR: maxR,
         medR: medR,
-        pct90: Math.max(0, Math.min(100, Math.round(pct90))),
+        pctW: Math.max(0, Math.min(100, Math.round(pctW))),
         chg14Diff: chg14Diff,
         extraIfToMedian: extraIfToMedian,
         extraIfToLow: extraIfToLow,
@@ -1085,6 +1536,29 @@
       h += '<div class="kpi-tile"><div class="kpi-v">' + s.active.length + ' عملة</div><div class="kpi-l">الأصول النشطة</div></div>';
       h += '</div></div>';
 
+      // متابعة لايف لخطتك النشطة مباشرة من الشاشة الرئيسية
+      const homePlan = evaluateCustomRotationPlan_();
+      if (homePlan && homePlan.steps.length > 0) {
+        const act = homePlan.activeStep;
+        h += '<div class="card card-blue" style="padding:11px 13px;cursor:pointer;" onclick="switchTab(\'chains\')">';
+        h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;">';
+        h += '<span style="font-size:12px;font-weight:900;color:#7dd3fc;">📡 متابعة لايف: ' + esc_(ST.planName) + '</span>';
+        h += '<span class="pill p-gold">الهدف النهائي: $' + fmtNum_(homePlan.totalPlannedWealth, 0) + ' (' + fmtNum_(homePlan.totalPlannedX, 2) + 'x)</span></div>';
+        if (act) {
+          const bestProg = Math.max(act.priceProgressPct, act.ratioProgressPct);
+          h += '<div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;margin-bottom:4px;">';
+          h += '<span>المحطة ' + (act.idx + 1) + ': <b style="color:#fff;direction:ltr;display:inline-block;">' + esc_(act.fromCoin) + ' → ' + esc_(act.toCoin) + '</b> (بيع $' + fmtPrice_(act.sellPriceA) + ' / دخول $' + fmtPrice_(act.buyPriceB) + ')</span>';
+          h += act.isReadyNow
+            ? '<span class="pill p-green">🚨 جاهزة للتنفيذ!</span>'
+            : ('<span style="color:var(--gold-soft);direction:ltr;">' + bestProg + '% (متبقي +' + act.needPctA + '%)</span>');
+          h += '</div>';
+          h += '<div class="bar-track"><div class="bar-fill" style="width:' + bestProg + '%;background:' + (act.isReadyNow ? '#10b981' : '#38bdf8') + ';"></div></div>';
+        } else {
+          h += '<div style="font-size:11px;color:#6ee7b7;font-weight:800;">🎉 اكتملت كل محطات الخطة! اضغط لمتابعة هدف البيع النهائي لـ ' + esc_(homePlan.finalCoin) + '.</div>';
+        }
+        h += '</div>';
+      }
+
       // توزيع المحافظ
       const wKeys = Object.keys(s.wallets);
       if (wKeys.length && s.totalVal > 0) {
@@ -1111,6 +1585,7 @@
         return ST.tierFilter === 'ALL' || a.tier === ST.tierFilter;
       });
 
+      h += renderRangeBar_();
       h += '<div class="sec-title"><span>💎 العملات (' + list.length + ')</span><button class="btn btn-gold btn-xs" onclick="openAddCoinModal(\'HOLD\',\'\')">+ إضافة أي عملة</button></div>';
       list.forEach(function(a) {
         const plUsd = a.currentValue - a.invested;
@@ -1124,8 +1599,9 @@
         if (c24 !== null) h += ' <span class="pill ' + (c24 >= 0 ? 'p-green' : 'p-red') + '" style="font-size:9px;padding:1px 5px;">24h ' + (c24 >= 0 ? '+' : '') + fmtNum_(c24, 1) + '%</span>';
         h += ' <span style="font-size:10px;color:var(--muted);">⭐' + a.rating + ' • ' + esc_(a.wallet) + '</span></div>';
         h += '<div class="asset-meta">Qty: ' + fmtQty_(a.qty) + ' | Avg: $' + fmtPrice_(a.avgEntry) + ' | Live: $' + fmtPrice_(a.livePrice) + '</div>';
-        if (mkt && mkt.high90 > 0) {
-          h += '<div style="font-size:10px;color:var(--muted);margin-top:2px;">نطاق 90 يوم: ' + mkt.pos90 + '% • تراجع من القمة: <span style="color:#fcd34d;">' + mkt.dd90 + '%</span></div>';
+        const ws = getCoinWindowStats_(a.asset, ST.rangeDays);
+        if (ws && ws.high > 0) {
+          h += '<div style="font-size:10px;color:var(--muted);margin-top:2px;">نطاق ' + ST.rangeDays + ' يوم: ' + ws.pos + '% • تراجع من القمة: <span style="color:#fcd34d;">' + ws.dd + '%</span></div>';
         }
         h += '</div>';
         h += '<div class="asset-right">';
@@ -1148,7 +1624,7 @@
 
       // 1) حارس ما قبل التبديل (Pre-Swap Edge Guard)
       const fromObj = activeCoins.find(function(a) { return a.asset === ST.guardFrom; }) || activeCoins[0];
-      let h = '';
+      let h = renderRangeBar_();
       if (fromObj) {
         const toOptions = universe.filter(function(u) { return u !== fromObj.asset; });
         if (toOptions.indexOf(ST.guardTo) === -1 && toOptions.length) ST.guardTo = toOptions[0];
@@ -1187,9 +1663,9 @@
           h += '<div class="gauge-wrap">';
           h += '<div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;margin-bottom:4px;">';
           h += '<span>نسبة <b>' + esc_(fromObj.asset) + '/' + esc_(ST.guardTo) + '</b> = <span style="direction:ltr;display:inline-block;">' + fmtRatio_(ratioInfo.ratio) + '</span></span>';
-          h += '<span class="pill ' + ratioInfo.verdict.cls + '">' + ratioInfo.pct90 + '% من نطاق 90 يوم</span></div>';
-          h += '<div class="gauge-track ratio-mode"><div class="gauge-dot" style="left:' + ratioInfo.pct90 + '%;"></div></div>';
-          h += '<div class="gauge-labels"><span>قاع 90ي: ' + fmtRatio_(ratioInfo.minR) + '</span><span>متوسط: ' + fmtRatio_(ratioInfo.medR) + '</span><span>قمة 90ي: ' + fmtRatio_(ratioInfo.maxR) + '</span></div>';
+          h += '<span class="pill ' + ratioInfo.verdict.cls + '">' + ratioInfo.pctW + '% من نطاق ' + ST.rangeDays + ' يوم</span></div>';
+          h += '<div class="gauge-track ratio-mode"><div class="gauge-dot" style="left:' + ratioInfo.pctW + '%;"></div></div>';
+          h += '<div class="gauge-labels"><span>قاع ' + ST.rangeDays + 'ي: ' + fmtRatio_(ratioInfo.minR) + '</span><span>متوسط: ' + fmtRatio_(ratioInfo.medR) + '</span><span>قمة ' + ST.rangeDays + 'ي: ' + fmtRatio_(ratioInfo.maxR) + '</span></div>';
           h += '</div>';
 
           // فحص الـ Anti-FOMO + فرق الجودة + أثر التوازن
@@ -1205,7 +1681,7 @@
           h += '<div class="kpi-tile" style="text-align:right;font-size:11.5px;line-height:1.7;margin-bottom:9px;">';
           h += '• تبيع: <b>' + fmtQty_(swapQtyFrom) + ' ' + esc_(fromObj.asset) + '</b> ← تستلم: <b style="color:#6ee7b7;">' + fmtQty_(estQtyTo) + ' ' + esc_(ST.guardTo) + '</b>' + (lockUsd > 0 ? (' + قفل <b style="color:#fcd34d;">$' + fmtNum_(lockUsd, 0) + ' USDT</b>') : '') + '<br>';
           if (ratioInfo.extraIfToMedian > 1) {
-            h += '• لو النسبة رجعت لمتوسط 90 يوم فقط، بتربح <b style="color:#6ee7b7;">+' + fmtNum_(ratioInfo.extraIfToMedian, 1) + '% عملات مجانية</b> فوق لو فضلت في ' + esc_(fromObj.asset) + '!';
+            h += '• لو النسبة رجعت لمتوسط ' + ST.rangeDays + ' يوم فقط، بتربح <b style="color:#6ee7b7;">+' + fmtNum_(ratioInfo.extraIfToMedian, 1) + '% عملات مجانية</b> فوق لو فضلت في ' + esc_(fromObj.asset) + '!';
           } else {
             h += '• حد التعادل للتبديل بعد العمولات: لازم <b>' + esc_(ST.guardTo) + '</b> تتفوق على <b>' + esc_(fromObj.asset) + '</b> بأكثر من <b>+0.25%</b>.';
           }
@@ -1219,7 +1695,7 @@
       }
 
       // 2) رادار النسب المتقاطعة التلقائي (مقارنة عملتك مع كل العملات المرشحة)
-      h += '<div class="sec-title"><span>🔄 رادار النسب المتقاطعة (90 يوم)</span><span style="font-size:10.5px;color:var(--muted);">مرتّب بأفضل فرصة تبديل</span></div>';
+      h += '<div class="sec-title"><span>🔄 رادار النسب المتقاطعة (' + ST.rangeDays + ' يوم)</span><span style="font-size:10.5px;color:var(--muted);">مرتّب بأفضل فرصة تبديل</span></div>';
       h += '<div class="chips">';
       activeCoins.slice(0, 8).forEach(function(a) {
         h += '<button class="chip ' + (ST.rotSource === a.asset ? 'active' : '') + '" onclick="ST.rotSource=\'' + esc_(a.asset) + '\';renderRotation_();">' + esc_(a.asset) + ' / الكل</button>';
@@ -1236,18 +1712,18 @@
           pairs.push(rStat);
         }
       });
-      pairs.sort(function(a, b) { return b.pct90 - a.pct90; });
+      pairs.sort(function(a, b) { return b.pctW - a.pctW; });
 
       if (!pairs.length) {
-        h += '<div class="card" style="text-align:center;color:var(--muted);font-size:12px;">⏳ جاري تحميل بيانات 90 يوم من Binance لحساب النسب المتقاطعة...</div>';
+        h += '<div class="card" style="text-align:center;color:var(--muted);font-size:12px;">⏳ جاري تحميل بيانات السوق من Binance/Bybit لحساب النسب المتقاطعة...</div>';
       } else {
         pairs.slice(0, 14).forEach(function(pr) {
           const tvUrl = 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(getTvSymbol_(pr.symA, 'USDT') + '/' + getTvSymbol_(pr.symB, 'USDT'));
           h += '<div class="ratio-card ' + pr.verdict.cardCls + '">';
           h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">';
           h += '<div style="font-size:14px;font-weight:900;direction:ltr;">' + esc_(pr.symA) + ' / ' + esc_(pr.symB) + ' <span class="pill p-gold" style="font-size:9px;padding:1px 5px;">⭐' + pr.targetRating + ' ' + pr.targetTier + '</span></div>';
-          h += '<span class="pill ' + pr.verdict.cls + '">' + pr.pct90 + '%</span></div>';
-          h += '<div class="gauge-track ratio-mode"><div class="gauge-dot" style="left:' + pr.pct90 + '%;"></div></div>';
+          h += '<span class="pill ' + pr.verdict.cls + '">' + pr.pctW + '%</span></div>';
+          h += '<div class="gauge-track ratio-mode"><div class="gauge-dot" style="left:' + pr.pctW + '%;"></div></div>';
           h += '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:7px;gap:6px;flex-wrap:wrap;">';
           h += '<span style="font-size:11px;color:var(--muted);direction:ltr;">Ratio: <b style="color:#fff;">' + fmtRatio_(pr.ratio) + '</b>' + (pr.extraIfToMedian > 1 ? (' • <b style="color:#6ee7b7;">+' + fmtNum_(pr.extraIfToMedian, 1) + '% للمتوسط</b>') : '') + '</span>';
           h += '<div style="display:flex;gap:5px;">';
@@ -1352,48 +1828,113 @@
       }
       h += '</div>';
 
-      // 3) مخطط الإكسات المركّبة (Multi-Hop Compounding X-Planner)
-      const startCap = ST.planStartUsd > 0 ? ST.planStartUsd : Math.round(s.totalVal || 2715);
-      let curWorking = startCap;
-      let totalLocked = 0;
-      const hopResults = ST.planHops.map(function(hp, idx) {
-        const mult = 1 + (hp.gainPct / 100);
-        const afterVal = curWorking * mult;
-        const profit = Math.max(0, afterVal - curWorking);
-        const lockedThisHop = profit * (ST.planLockPct / 100);
-        totalLocked += lockedThisHop;
-        const nextWorking = afterVal - lockedThisHop;
-        const rowRes = { idx: idx, coin: hp.coin, gainPct: hp.gainPct, before: curWorking, after: afterVal, locked: lockedThisHop, cumLocked: totalLocked, totalWealth: nextWorking + totalLocked };
-        curWorking = nextWorking;
-        return rowRes;
-      });
-      const finalWealth = curWorking + totalLocked;
-      const totalX = startCap > 0 ? (finalWealth / startCap) : 1;
+      // 3) مخطط الإكسات وتبديل الأسعار المخصّص + المتابعة اللايف (Interactive Price-to-Price Blueprint)
+      const planEval = evaluateCustomRotationPlan_();
+      const savedPlans = (ST.data && Array.isArray(ST.data.plans)) ? ST.data.plans : [];
+      const startAssetObj = ((ST.data && ST.data.assets) || []).find(function(x) { return x.asset === planEval.startCoin; });
 
-      h += '<div class="sec-title"><span>🚀 مخطط الإكسات المركّبة (بديل انتظار 10x في عملة واحدة)</span></div>';
-      h += '<div class="card">';
+      h += '<div class="sec-title"><span>🚀 رسم خطتك بالأسعار ومتابعتها لايف</span>';
+      h += '<div style="display:flex;gap:5px;">';
+      h += '<button class="btn btn-outline btn-xs" onclick="openAddCoinModal(\'WATCH\',\'\')">+ عملة</button>';
+      h += '<button class="btn btn-gold btn-xs" onclick="saveCurrentPlanToSheet_(this)">💾 حفظ للمتابعة اللايف</button>';
+      h += '</div></div>';
+
+      if (savedPlans.length > 0) {
+        h += '<div class="chips" style="align-items:center;">';
+        h += '<span style="font-size:10.5px;color:var(--muted);font-weight:800;white-space:nowrap;">📂 خططك المحفوظة:</span>';
+        savedPlans.forEach(function(sp) {
+          const isSel = sp.id === ST.planId;
+          h += '<button class="chip ' + (isSel ? 'active' : '') + '" onclick="onSelectSavedPlan_(\'' + esc_(sp.id) + '\')">' + esc_(sp.name) + '</button>';
+        });
+        h += '<button class="chip" onclick="startNewBlankPlan_()">+ خطة جديدة</button>';
+        h += '</div>';
+      }
+
+      h += '<div class="card card-gold">';
       h += '<div class="grid-2 field">';
-      h += '<div><label>رأس المال البادئ ($)</label><input class="input" type="number" value="' + startCap + '" onchange="ST.planStartUsd=Number(this.value)||0;renderChains_();" /></div>';
-      h += '<div><label>نسبة قفل الأرباح في كل نقلة (' + ST.planLockPct + '%)</label><input type="range" min="0" max="40" step="5" value="' + ST.planLockPct + '" style="width:100%;margin-top:10px;accent-color:#10b981;" oninput="ST.planLockPct=Number(this.value);renderChains_();" /></div>';
+      h += '<div><label>اسم الخطة</label><input class="input" value="' + esc_(ST.planName) + '" onchange="ST.planName=this.value;persistPlanDraftLocal_();" /></div>';
+      h += '<div><label>قفل أمان في USDT بكل نقلة: <b style="color:#6ee7b7;">' + ST.planLockPct + '%</b></label><input type="range" min="0" max="50" step="5" value="' + ST.planLockPct + '" style="width:100%;margin-top:9px;accent-color:#10b981;" oninput="ST.planLockPct=Number(this.value);persistPlanDraftLocal_();renderChains_();" /></div>';
       h += '</div>';
 
-      h += '<div class="kpi-grid" style="margin-top:0;margin-bottom:10px;">';
-      h += '<div class="kpi-tile"><div class="kpi-v" style="color:var(--gold-soft);font-size:19px;">$' + fmtNum_(finalWealth, 0) + ' (' + fmtNum_(totalX, 2) + 'x)</div><div class="kpi-l">إجمالي الثروة بعد ' + ST.planHops.length + ' نقلات</div></div>';
-      h += '<div class="kpi-tile"><div class="kpi-v" style="color:#6ee7b7;font-size:19px;">$' + fmtNum_(totalLocked, 0) + '</div><div class="kpi-l">الأرضية المحمية (كاش / BTC)</div></div>';
+      h += '<div class="grid-2 field">';
+      h += '<div><label style="display:flex;justify-content:space-between;"><span>العملة البادئة</span><span style="color:var(--gold-soft);direction:ltr;">Live: $' + fmtPrice_(planEval.liveStartPrice) + '</span></label>';
+      h += '<input list="assetsDatalist" class="input" style="direction:ltr;text-transform:uppercase;font-weight:900;" value="' + esc_(planEval.startCoin) + '" onchange="onChangePlanStartCoin_(this.value)" /></div>';
+      h += '<div><label style="display:flex;justify-content:space-between;"><span>الكمية البادئة</span>' + (startAssetObj && startAssetObj.qty > 0 ? ('<span style="color:#6ee7b7;cursor:pointer;text-decoration:underline;" onclick="onChangePlanStartQty_(' + startAssetObj.qty + ')">رصيدي (' + fmtQty_(startAssetObj.qty) + ')</span>') : '') + '</label>';
+      h += '<input class="input" type="number" step="any" value="' + planEval.startQty + '" onchange="onChangePlanStartQty_(this.value)" /></div>';
       h += '</div>';
 
-      hopResults.forEach(function(hr) {
-        h += '<div class="hop-row">';
-        h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;">';
-        h += '<span style="font-size:12px;font-weight:900;">النقلة ' + (hr.idx + 1) + ': <input style="width:62px;background:#090b10;color:#f3dc98;border:1px solid var(--border);border-radius:7px;padding:2px 6px;font-weight:900;text-align:center;direction:ltr;" value="' + esc_(hr.coin) + '" onchange="ST.planHops[' + hr.idx + '].coin=this.value.toUpperCase();renderChains_();" /></span>';
-        h += '<span class="pill p-green">+' + hr.gainPct + '% → $' + fmtNum_(hr.totalWealth, 0) + '</span>';
+      h += '<div class="kpi-grid" style="margin-top:4px;margin-bottom:12px;">';
+      h += '<div class="kpi-tile"><div class="kpi-v" style="color:#fff;font-size:17px;">$' + fmtNum_(planEval.startLiveUsd, 2) + '</div><div class="kpi-l">قيمة البداية الآن (' + fmtQty_(planEval.startQty) + ' ' + esc_(planEval.startCoin) + ')</div></div>';
+      h += '<div class="kpi-tile"><div class="kpi-v" style="color:var(--gold-soft);font-size:18px;">$' + fmtNum_(planEval.totalPlannedWealth, 0) + ' (' + fmtNum_(planEval.totalPlannedX, 2) + 'x)</div><div class="kpi-l">الإجمالي المستهدف بنهاية الخطة</div></div>';
+      h += '</div>';
+
+      planEval.steps.forEach(function(st) {
+        const borderCol = st.done ? 'rgba(16,185,129,0.5)' : (st.isReadyNow ? '#10b981' : (st.isCurrentActive ? 'var(--border-gold)' : 'var(--border)'));
+        const bgCol = st.isReadyNow ? 'rgba(16,185,129,0.1)' : (st.isCurrentActive ? 'rgba(212,175,55,0.06)' : 'rgba(255,255,255,0.025)');
+        h += '<div class="hop-row" style="border-color:' + borderCol + ';background:' + bgCol + ';">';
+
+        h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:7px;flex-wrap:wrap;">';
+        h += '<div style="display:flex;align-items:center;gap:6px;">';
+        h += '<span class="pill p-gold">محطة ' + (st.idx + 1) + '</span>';
+        h += '<b style="font-size:14px;direction:ltr;color:#fff;">' + esc_(st.fromCoin) + ' → </b>';
+        h += '<input list="assetsDatalist" style="width:76px;background:#090b10;color:#f3dc98;border:1px solid var(--border-gold);border-radius:8px;padding:3px 6px;font-weight:900;text-align:center;direction:ltr;text-transform:uppercase;" value="' + esc_(st.toCoin) + '" onchange="onEditPlanHopCoin_(' + st.idx + ', this.value)" />';
         h += '</div>';
-        h += '<input type="range" min="20" max="200" step="5" value="' + hr.gainPct + '" style="width:100%;accent-color:var(--gold);" oninput="ST.planHops[' + hr.idx + '].gainPct=Number(this.value);renderChains_();" />';
-        h += '<div style="font-size:10.5px;color:var(--muted);display:flex;justify-content:space-between;"><span>ربح النقلة: +$' + fmtNum_(hr.after - hr.before, 0) + '</span><span>محمي في الخزنة: <b style="color:#6ee7b7;">+$' + fmtNum_(hr.locked, 0) + '</b></span></div>';
+
+        h += '<div style="display:flex;align-items:center;gap:5px;">';
+        if (st.done) {
+          h += '<span class="pill p-green">✅ منفّذة</span>';
+        } else if (st.isReadyNow) {
+          h += '<span class="pill p-green">🚨 وصلت الهدف!</span>';
+        } else if (st.isCurrentActive) {
+          h += '<span class="pill p-blue">📡 لايف: ' + Math.max(st.priceProgressPct, st.ratioProgressPct) + '%</span>';
+        }
+        if (ST.planHops.length > 1) {
+          h += '<button class="btn btn-outline btn-xs" style="color:#fca5a5;" onclick="removePlanHop_(' + st.idx + ')" title="حذف المحطة">✕</button>';
+        }
+        h += '</div></div>';
+
+        h += '<div class="grid-3 field" style="margin-bottom:6px;">';
+        h += '<div><label>لو بيعت ' + esc_(st.fromCoin) + ' ($)</label><input class="input" type="number" step="any" style="padding:7px 8px;font-size:12.5px;direction:ltr;" value="' + st.sellPriceA + '" onchange="onEditPlanHopPrice_(' + st.idx + ', \'sellPriceA\', this.value)" /></div>';
+        h += '<div><label>قصاد ' + esc_(st.toCoin) + ' ($)</label><input class="input" type="number" step="any" style="padding:7px 8px;font-size:12.5px;direction:ltr;" value="' + st.buyPriceB + '" onchange="onEditPlanHopPrice_(' + st.idx + ', \'buyPriceB\', this.value)" /></div>';
+        h += '<div><label>النسبة (' + esc_(st.fromCoin) + '/' + esc_(st.toCoin) + ')</label><input class="input" type="number" step="any" style="padding:7px 8px;font-size:12px;direction:ltr;color:var(--gold-soft);" value="' + (st.targetRatio > 0 ? Number(st.targetRatio.toPrecision(5)) : '') + '" onchange="onEditPlanHopRatio_(' + st.idx + ', this.value)" /></div>';
+        h += '</div>';
+
+        h += '<div style="background:rgba(0,0,0,0.32);border-radius:9px;padding:7px 9px;margin-bottom:7px;font-size:11px;">';
+        h += '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;margin-bottom:4px;">';
+        h += '<span style="color:var(--muted);">لايف: <b>' + esc_(st.fromCoin) + ' $' + fmtPrice_(st.livePriceA) + '</b> ' + (st.needPctA > 0 ? ('(<span style="color:#fcd34d;">+' + st.needPctA + '% للهدف</span>)') : '(<span style="color:#6ee7b7;">وصل الهدف!</span>)') + '</span>';
+        h += '<span style="color:var(--muted);"><b>' + esc_(st.toCoin) + ' $' + fmtPrice_(st.livePriceB) + '</b> • النسبة الآن: <b style="color:#fff;direction:ltr;display:inline-block;">' + fmtRatio_(st.liveRatio) + '</b></span>';
+        h += '</div>';
+        const barPct = st.done ? 100 : Math.max(st.priceProgressPct, st.ratioProgressPct);
+        h += '<div class="bar-track" style="height:6px;margin-top:2px;"><div class="bar-fill" style="width:' + barPct + '%;background:' + (st.done || st.isReadyNow ? '#10b981' : '#d4af37') + ';"></div></div>';
+        h += '</div>';
+
+        h += '<div style="font-size:11.5px;line-height:1.65;color:#e5e7eb;margin-bottom:7px;">';
+        h += '• عند السعر المستهدف: تبيع <b>' + fmtQty_(st.fromQty) + ' ' + esc_(st.fromCoin) + '</b> = <b>$' + fmtNum_(st.grossUsd, 0) + '</b>' + (st.lockedThisHop > 0 ? (' (قفل <b style="color:#6ee7b7;">$' + fmtNum_(st.lockedThisHop, 0) + '</b>)') : '') + ' ← تستلم <b style="color:var(--gold-soft);">' + fmtQty_(st.receivedQtyB) + ' ' + esc_(st.toCoin) + '</b>.<br>';
+        h += '• لو بدّلت <b>الآن</b> بأسعار السوق الحالية: تستلم <b>' + fmtQty_(st.liveQtyBIfNow) + ' ' + esc_(st.toCoin) + '</b> (<span style="color:' + (st.qtyDiffVsPlanPct >= 0 ? '#6ee7b7' : '#fca5a5') + ';">' + (st.qtyDiffVsPlanPct >= 0 ? '+' : '') + st.qtyDiffVsPlanPct + '% مقارنة بالخطة</span>).';
+        h += '</div>';
+
+        h += '<div class="grid-2">';
+        h += '<button class="btn btn-gold btn-xs" onclick="executePlanHopSwap_(' + st.idx + ')">⚡ نفّذ المحطة (Swap)</button>';
+        h += '<button class="btn btn-outline btn-xs" onclick="togglePlanHopDone_(' + st.idx + ')">' + (st.done ? '↩️ إلغاء التنفيذ' : '✓ تعليم كمنفّذة') + '</button>';
+        h += '</div>';
+
         h += '</div>';
       });
-      h += '</div>';
 
+      h += '<button class="btn btn-outline btn-full" style="margin-bottom:10px;border-style:dashed;border-color:var(--border-gold);color:var(--gold-soft);" onclick="addPlanHop_()">+ إضافة محطة تبديل جديدة في الخطة</button>';
+
+      h += '<div class="hop-row" style="border-color:rgba(16,185,129,0.35);background:rgba(16,185,129,0.06);margin-bottom:0;">';
+      h += '<div class="grid-2 field" style="margin-bottom:6px;">';
+      h += '<div><label>🏁 هدف البيع النهائي لـ ' + esc_(planEval.finalCoin) + ' ($)</label><input class="input" type="number" step="any" style="direction:ltr;" value="' + planEval.effFinalSell + '" onchange="onChangePlanFinalSell_(this.value)" /></div>';
+      h += '<div><label>الكمية النهائية المتراكمة</label><div class="input" style="background:rgba(0,0,0,0.4);font-weight:900;color:#6ee7b7;direction:ltr;">' + fmtQty_(planEval.finalQty) + ' ' + esc_(planEval.finalCoin) + '</div></div>';
+      h += '</div>';
+      h += '<div style="font-size:12px;font-weight:800;color:#fff;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">';
+      h += '<span>قيمة ' + esc_(planEval.finalCoin) + ' عند الهدف: <b style="color:var(--gold-soft);">$' + fmtNum_(planEval.finalCoinUsd, 0) + '</b></span>';
+      h += '<span>الكاش المحمي: <b style="color:#6ee7b7;">$' + fmtNum_(planEval.totalLockedUsd, 0) + '</b></span>';
+      h += '<span>المضاعف النهائي: <b style="color:#6ee7b7;">' + fmtNum_(planEval.totalPlannedX, 2) + 'x</b></span>';
+      h += '</div></div>';
+
+      h += '</div>';
       document.getElementById('pane_chains').innerHTML = h;
     }
 
@@ -1409,20 +1950,20 @@
       const laggards = [];
       universe.forEach(function(sym) {
         const m = ST.market[sym];
-        if (!m || !m.high90) return;
+        const ws = getCoinWindowStats_(sym, ST.rangeDays);
+        if (!m || !ws || !ws.high) return;
         const rt = getCoinRating_(sym);
         if (rt < ST.radarMinRating) return;
-        // درجة فرصة التناوب = تقييم العملة + عمقها داخل نطاق الـ 90 يوم
-        const oppScore = Math.round(((rt * 5) + ((100 - m.pos90) * 0.5)) * 10) / 10;
-        laggards.push({ sym: sym, m: m, rating: rt, tier: getCoinTier_(sym), oppScore: oppScore });
+        const oppScore = Math.round(((rt * 5) + ((100 - ws.pos) * 0.5)) * 10) / 10;
+        laggards.push({ sym: sym, m: m, ws: ws, rating: rt, tier: getCoinTier_(sym), oppScore: oppScore });
       });
       laggards.sort(function(a, b) { return b.oppScore - a.oppScore; });
 
-      let h = '<div class="card card-gold">';
+      let h = renderRangeBar_() + '<div class="card card-gold">';
       h += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">';
-      h += '<span style="font-size:14px;font-weight:900;color:var(--gold-soft);">🔭 رادار العملات القوية المتأخرة (Laggard Hunter)</span>';
+      h += '<span style="font-size:14px;font-weight:900;color:var(--gold-soft);">🔭 رادار المتأخرات (' + ST.rangeDays + ' يوم)</span>';
       h += '<button class="btn btn-gold btn-xs" onclick="openAddCoinModal(\'WATCH\',\'\')">+ أضف عملة</button></div>';
-      h += '<div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">يرصد العملات ذات التقييم العالي اللي لسه قريبة من قيعان نطاق 90 يوم عشان تعرف تنقل أرباحك فين بعد ما عملتك تطلع.</div>';
+      h += '<div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">يرصد العملات ذات التقييم العالي اللي لسه قريبة من قيعان نطاق ' + ST.rangeDays + ' يوم عشان تعرف تنقل أرباحك فين بعد ما عملتك تطلع.</div>';
       h += '<div class="chips" style="margin-bottom:0;">';
       [6, 7, 7.5, 8].forEach(function(mr) {
         h += '<button class="chip ' + (ST.radarMinRating === mr ? 'active' : '') + '" onclick="ST.radarMinRating=' + mr + ';renderRadar_();">تقييم ≥ ' + mr + '/10</button>';
@@ -1430,16 +1971,16 @@
       h += '</div></div>';
 
       if (!laggards.length) {
-        h += '<div class="card" style="text-align:center;color:var(--muted);font-size:12px;">⏳ جاري سحب نطاقات الـ 90 يوم من Binance...</div>';
+        h += '<div class="card" style="text-align:center;color:var(--muted);font-size:12px;">⏳ جاري سحب نطاقات السوق من Binance/Bybit...</div>';
       } else {
         laggards.slice(0, 10).forEach(function(lg) {
           const tvUrl = 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(getTvSymbol_(lg.sym, 'USDT'));
-          h += '<div class="ratio-card ' + (lg.m.pos90 <= 35 ? 'golden' : '') + '">';
+          h += '<div class="ratio-card ' + (lg.ws.pos <= 35 ? 'golden' : '') + '">';
           h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">';
           h += '<div style="font-size:14px;font-weight:900;">' + esc_(lg.sym) + ' <span class="pill p-gold" style="font-size:9px;padding:1px 5px;">⭐' + lg.rating + ' ' + lg.tier + '</span></div>';
-          h += '<span class="pill ' + (lg.m.pos90 <= 35 ? 'p-green' : 'p-amber') + '">موقع 90ي: ' + lg.m.pos90 + '%</span></div>';
-          h += '<div class="gauge-wrap"><div class="gauge-track"><div class="gauge-dot" style="left:' + lg.m.pos90 + '%;"></div></div>';
-          h += '<div class="gauge-labels"><span>قاع: $' + fmtPrice_(lg.m.low90) + '</span><span>الآن: $' + fmtPrice_(lg.m.last) + ' (' + lg.m.dd90 + '%)</span><span>قمة: $' + fmtPrice_(lg.m.high90) + '</span></div></div>';
+          h += '<span class="pill ' + (lg.ws.pos <= 35 ? 'p-green' : 'p-amber') + '">موقع ' + ST.rangeDays + 'ي: ' + lg.ws.pos + '%</span></div>';
+          h += '<div class="gauge-wrap"><div class="gauge-track"><div class="gauge-dot" style="left:' + lg.ws.pos + '%;"></div></div>';
+          h += '<div class="gauge-labels"><span>قاع: $' + fmtPrice_(lg.ws.low) + '</span><span>الآن: $' + fmtPrice_(lg.m.last) + ' (' + lg.ws.dd + '%)</span><span>قمة: $' + fmtPrice_(lg.ws.high) + '</span></div></div>';
           h += '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">';
           h += '<span style="font-size:10.5px;color:var(--muted);direction:ltr;">7D: ' + fmtNum_(lg.m.chg7d, 1) + '% | 30D: ' + fmtNum_(lg.m.chg30d, 1) + '%</span>';
           h += '<div style="display:flex;gap:5px;"><a class="btn btn-outline btn-xs" href="' + tvUrl + '" target="_blank">📈 TV</a>';
@@ -1603,7 +2144,7 @@
 
       // 1) Binance (freshness checked)
       try {
-        const r = await fetch('https://api.binance.com/api/v3/klines?symbol=' + encodeURIComponent(pair) + '&interval=1d&limit=90');
+        const r = await fetch('https://api.binance.com/api/v3/klines?symbol=' + encodeURIComponent(pair) + '&interval=1d&limit=365');
         if (r.ok) {
           const klines = await r.json();
           if (Array.isArray(klines) && klines.length >= 7) {
@@ -1621,7 +2162,7 @@
 
       // 2) Bybit v5 Spot
       try {
-        const r2 = await fetch('https://api.bybit.com/v5/market/kline?category=spot&symbol=' + encodeURIComponent(pair) + '&interval=D&limit=90');
+        const r2 = await fetch('https://api.bybit.com/v5/market/kline?category=spot&symbol=' + encodeURIComponent(pair) + '&interval=D&limit=365');
         if (r2.ok) {
           const obj2 = await r2.json();
           const list2 = (obj2.result && Array.isArray(obj2.result.list)) ? obj2.result.list.slice().reverse() : [];
@@ -1638,7 +2179,7 @@
       // 3) OKX v5 Spot
       try {
         const inst = mapBinanceSym_(sym) + '-USDT';
-        const r3 = await fetch('https://www.okx.com/api/v5/market/candles?instId=' + encodeURIComponent(inst) + '&bar=1D&limit=90');
+        const r3 = await fetch('https://www.okx.com/api/v5/market/candles?instId=' + encodeURIComponent(inst) + '&bar=1D&limit=300');
         if (r3.ok) {
           const obj3 = await r3.json();
           const list3 = Array.isArray(obj3.data) ? obj3.data.slice().reverse() : [];
@@ -1757,7 +2298,7 @@
         if (liveInp) liveInp.value = m.last;
         if (avgInp && !avgInp.value) avgInp.value = m.last;
         updateAddCoinTotalPreview();
-        stEl.innerHTML = '✅ تم العثور على <b>' + esc_(sym) + '</b> في <b>' + esc_(m.source || 'SPOT') + '</b>: السعر الحي <b style="color:#6ee7b7;">$' + fmtPrice_(m.last) + '</b>' + (m.pos90 !== undefined ? (' • موقع 90 يوم: ' + m.pos90 + '%') : '');
+        stEl.innerHTML = '✅ تم العثور على <b>' + esc_(sym) + '</b> في <b>' + esc_(m.source || 'SPOT') + '</b>: السعر الحي <b style="color:#6ee7b7;">$' + fmtPrice_(m.last) + '</b>' + (function(){ const w = getCoinWindowStats_(sym, ST.rangeDays); return w ? (' • موقع ' + ST.rangeDays + ' يوم: ' + w.pos + '%') : ''; })();
       } else {
         stEl.innerHTML = '⚠️ لم يتم العثور على زوج ' + esc_(sym) + '/USDT تلقائياً — يمكنك إدخال السعر يدوياً وحفظ العملة.';
       }
@@ -1971,7 +2512,7 @@
       h += '<div id="sellExtra" class="' + (defaultType === 'SELL' ? '' : 'hidden') + ' field">';
       h += '<label style="display:flex;align-items:center;gap:7px;cursor:pointer;"><input type="checkbox" id="trCreditUsdt" checked /> إضافة قيمة البيع لرصيد كاش USDT</label></div>';
 
-      h += '<div class="field"><label>ملاحظة (مثال: تبديل عند قمة نسبة 90 يوم)</label><input id="trNote" class="input" /></div>';
+      h += '<div class="field"><label>ملاحظة (مثال: تبديل عند قمة النسبة)</label><input id="trNote" class="input" /></div>';
       h += '<button class="btn btn-gold btn-full" onclick="submitTradeNow(this)">✅ تنفيذ وتحديث الشيت والسلسلة</button>';
       openModal_(h);
     }
@@ -2101,7 +2642,9 @@
       h += '<div><label>هدف Mid %</label><input id="cfgM" class="input" type="number" value="' + cfg.targetMid + '" /></div>';
       h += '<div><label>هدف Low %</label><input id="cfgLo" class="input" type="number" value="' + cfg.targetLow + '" /></div>';
       h += '<div><label>هدف Cash %</label><input id="cfgC" class="input" type="number" value="' + cfg.targetCash + '" /></div></div>';
-      h += '<div class="field"><label>إيميل تنبيهات الأسعار والنسب</label><input id="cfgEmail" class="input" style="direction:ltr;" value="' + esc_(cfg.alertEmail || '') + '" /></div>';
+      h += '<div class="grid-2 field">';
+      h += '<div><label>النطاق الافتراضي (7–365 يوم)</label><input id="cfgRange" class="input" type="number" min="7" max="365" value="' + ST.rangeDays + '" /></div>';
+      h += '<div><label>إيميل تنبيهات الأسعار والنسب</label><input id="cfgEmail" class="input" style="direction:ltr;" value="' + esc_(cfg.alertEmail || '') + '" /></div></div>';
       h += '<button class="btn btn-gold btn-full" style="margin-bottom:10px;" onclick="saveSettingsNow(this)">💾 حفظ الإعدادات</button>';
 
       if (!ST.demoMode) {
@@ -2122,8 +2665,11 @@
         targetMid: Number(document.getElementById('cfgM').value) || 0,
         targetLow: Number(document.getElementById('cfgLo').value) || 0,
         targetCash: Number(document.getElementById('cfgC').value) || 0,
+        defaultRangeDays: Math.max(7, Math.min(365, Number(document.getElementById('cfgRange').value) || 90)),
         alertEmail: document.getElementById('cfgEmail').value.trim()
       };
+      ST.rangeDays = payload.defaultRangeDays;
+      localStorage.setItem('pumpino_range_days', String(ST.rangeDays));
       if (ST.demoMode) {
         ST.data.mainCap = payload.mainCap;
         ST.data.config = Object.assign(ST.data.config, payload);
