@@ -478,7 +478,7 @@
     <header>
       <div class="hdr-row">
         <div>
-          <div class="hdr-title">⚡ Pumpino Pro <span class="pill p-gold" style="font-size:9px;padding:1px 6px;">V2.0</span></div>
+          <div class="hdr-title">⚡ Pumpino Pro <span class="pill p-gold" style="font-size:9px;padding:1px 6px;">V2.2</span></div>
           <div class="hdr-sub" id="hdrUpdated">جاري التحميل...</div>
         </div>
         <div style="display:flex;gap:5px;">
@@ -572,7 +572,7 @@
       assets: [
         { asset: 'OP', qty: 30506, avgEntry: 0.0711, livePrice: 0.073, invested: 2170, currentValue: 2227, tier: 'MID', wallet: 'Binance', rating: 7.5, alertHigh: 0.133, alertLow: 0.058, notes: 'المركز الأساسي — مراقبة VPVR للتبديل لـ Large' },
         { asset: 'STX', qty: 92, avgEntry: 1.05, livePrice: 0.92, invested: 96.6, currentValue: 84.6, tier: 'MID', wallet: 'OKX', rating: 7.5, alertHigh: 0, alertLow: 0, notes: '' },
-        { asset: 'HNT', qty: 24, avgEntry: 3.9, livePrice: 3.1, invested: 93.6, currentValue: 74.4, tier: 'LOW', wallet: 'Bybit', rating: 6.5, alertHigh: 0, alertLow: 0, notes: '' },
+        { asset: 'HNT', qty: 270, avgEntry: 0.2778, livePrice: 0.196, invested: 75.0, currentValue: 52.92, tier: 'LOW', wallet: 'Bybit', rating: 6.5, alertHigh: 0, alertLow: 0, notes: '' },
         { asset: 'LTC', qty: 0.85, avgEntry: 88, livePrice: 78, invested: 74.8, currentValue: 66.3, tier: 'LARGE', wallet: 'Tangem', rating: 7, alertHigh: 0, alertLow: 0, notes: '' },
         { asset: 'IOTA', qty: 340, avgEntry: 0.19, livePrice: 0.16, invested: 64.6, currentValue: 54.4, tier: 'LOW', wallet: 'Binance', rating: 6, alertHigh: 0, alertLow: 0, notes: '' },
         { asset: 'AMP', qty: 11200, avgEntry: 0.0041, livePrice: 0.0044, invested: 45.9, currentValue: 49.3, tier: 'LOW', wallet: 'Binance', rating: 5.5, alertHigh: 0, alertLow: 0, notes: '' },
@@ -774,8 +774,9 @@
       getActiveAssets_().forEach(function(a) { add(a.asset); });
       ((ST.data && ST.data.watchlist) || []).forEach(function(w) { add(w.asset); });
       ((ST.data && ST.data.ledger) || []).forEach(function(l) { add(l.asset); add(l.toAsset); });
+      ((ST.data && ST.data.assets) || []).forEach(function(a) { add(a.asset); });
       ['BTC', 'ETH', 'SOL', 'LINK', 'OP', 'ARB', 'SUI', 'INJ', 'RENDER', 'FET', 'NEAR', 'AVAX', 'STX', 'TIA', 'SEI', 'APT', 'HBAR'].forEach(add);
-      return set.slice(0, 28);
+      return set.slice(0, 45);
     }
 
     function applyLivePricesToState_() {
@@ -789,13 +790,52 @@
       });
     }
 
-    async function loadLiveMarketAnalytics_(forceDirectBinance) {
+    function buildClientCandleSummary_(closes, highs, lows, sourceExchange) {
+      if (!Array.isArray(closes) || closes.length < 7) return null;
+      const last = closes[closes.length - 1];
+      const prev1 = closes[Math.max(0, closes.length - 2)];
+      const prev7 = closes[Math.max(0, closes.length - 8)];
+      const prev14 = closes[Math.max(0, closes.length - 15)];
+      const prev30 = closes[Math.max(0, closes.length - 31)];
+      const first = closes[0];
+      const high90 = Math.max.apply(null, highs);
+      const low90 = Math.min.apply(null, lows);
+      const pos90 = (high90 > low90) ? ((last - low90) / (high90 - low90)) * 100 : 50;
+      const dd90 = high90 > 0 ? ((last - high90) / high90) * 100 : 0;
+      const sampled = [];
+      for (let j = 0; j < closes.length; j += 3) sampled.push(closes[j]);
+      if (sampled[sampled.length - 1] !== last) sampled.push(last);
+      return {
+        last: last,
+        source: sourceExchange || 'BINANCE',
+        chg24h: prev1 > 0 ? ((last - prev1) / prev1) * 100 : 0,
+        chg7d: prev7 > 0 ? ((last - prev7) / prev7) * 100 : 0,
+        chg14d: prev14 > 0 ? ((last - prev14) / prev14) * 100 : 0,
+        chg30d: prev30 > 0 ? ((last - prev30) / prev30) * 100 : 0,
+        chg90d: first > 0 ? ((last - first) / first) * 100 : 0,
+        high90: high90,
+        low90: low90,
+        pos90: Math.round(pos90 * 10) / 10,
+        dd90: Math.round(dd90 * 10) / 10,
+        closes: sampled
+      };
+    }
+
+    function getTvSymbol_(sym, quote) {
+      const m = ST.market[sym];
+      const ex = (m && m.source) ? m.source : 'BINANCE';
+      return ex + ':' + mapBinanceSym_(sym) + (quote || 'USDT');
+    }
+
+    async function loadLiveMarketAnalytics_(forceDirect) {
       if (ST.marketLoading) return;
       ST.marketLoading = true;
       const syms = getAllUniverseSymbols_();
+      const nowMs = Date.now();
+      const maxStaleMs = 48 * 3600 * 1000;
 
-      // 1) Try Apps Script backend first if connected (avoids any regional browser ISP block on Binance)
-      if (!ST.demoMode && !forceDirectBinance) {
+      // 1) Try Apps Script backend first if connected (uses Binance + Bybit + OKX with staleness guard)
+      if (!ST.demoMode && !forceDirect) {
         try {
           const res = await callApi_('fetchMarketAnalytics', [syms]);
           if (res && res.analytics && Object.keys(res.analytics).length > 3) {
@@ -808,49 +848,64 @@
         } catch (e) {}
       }
 
-      // 2) Direct Binance public API (CORS enabled) — fast parallel batches
+      // 2) Direct browser fallback: Binance (freshness checked!) -> Bybit v5 -> OKX v5
       try {
         await Promise.all(syms.map(async function(sym) {
           const pair = mapBinanceSym_(sym) + 'USDT';
+          // A) Binance with 48h freshness check (rejects delisted pairs like HNT)
           try {
             const r = await fetch('https://api.binance.com/api/v3/klines?symbol=' + encodeURIComponent(pair) + '&interval=1d&limit=90');
-            if (!r.ok) return;
-            const klines = await r.json();
-            if (!Array.isArray(klines) || klines.length < 7) return;
-            const closes = klines.map(function(k) { return Number(k[4]) || 0; }).filter(function(v) { return v > 0; });
-            const highs = klines.map(function(k) { return Number(k[2]) || 0; }).filter(function(v) { return v > 0; });
-            const lows = klines.map(function(k) { return Number(k[3]) || 0; }).filter(function(v) { return v > 0; });
-            const last = closes[closes.length - 1];
-            const prev1 = closes[Math.max(0, closes.length - 2)];
-            const prev7 = closes[Math.max(0, closes.length - 8)];
-            const prev14 = closes[Math.max(0, closes.length - 15)];
-            const prev30 = closes[Math.max(0, closes.length - 31)];
-            const first = closes[0];
-            const high90 = Math.max.apply(null, highs);
-            const low90 = Math.min.apply(null, lows);
-            const pos90 = (high90 > low90) ? ((last - low90) / (high90 - low90)) * 100 : 50;
-            const dd90 = high90 > 0 ? ((last - high90) / high90) * 100 : 0;
-            const sampled = [];
-            for (let j = 0; j < closes.length; j += 3) sampled.push(closes[j]);
-            if (sampled[sampled.length - 1] !== last) sampled.push(last);
-            ST.market[sym] = {
-              last: last,
-              chg24h: prev1 > 0 ? ((last - prev1) / prev1) * 100 : 0,
-              chg7d: prev7 > 0 ? ((last - prev7) / prev7) * 100 : 0,
-              chg14d: prev14 > 0 ? ((last - prev14) / prev14) * 100 : 0,
-              chg30d: prev30 > 0 ? ((last - prev30) / prev30) * 100 : 0,
-              chg90d: first > 0 ? ((last - first) / first) * 100 : 0,
-              high90: high90,
-              low90: low90,
-              pos90: Math.round(pos90 * 10) / 10,
-              dd90: Math.round(dd90 * 10) / 10,
-              closes: sampled
-            };
+            if (r.ok) {
+              const klines = await r.json();
+              if (Array.isArray(klines) && klines.length >= 7) {
+                const lastCloseTime = Number(klines[klines.length - 1][6]) || 0;
+                if ((nowMs - lastCloseTime) <= maxStaleMs) {
+                  const closes = klines.map(function(k) { return Number(k[4]) || 0; }).filter(function(v) { return v > 0; });
+                  const highs = klines.map(function(k) { return Number(k[2]) || 0; }).filter(function(v) { return v > 0; });
+                  const lows = klines.map(function(k) { return Number(k[3]) || 0; }).filter(function(v) { return v > 0; });
+                  const sum = buildClientCandleSummary_(closes, highs, lows, 'BINANCE');
+                  if (sum) { ST.market[sym] = sum; return; }
+                }
+              }
+            }
+          } catch (e) {}
+
+          // B) Bybit v5 Spot fallback (HNT, CORE, etc.)
+          try {
+            const r2 = await fetch('https://api.bybit.com/v5/market/kline?category=spot&symbol=' + encodeURIComponent(pair) + '&interval=D&limit=90');
+            if (r2.ok) {
+              const obj2 = await r2.json();
+              const list2 = (obj2.result && Array.isArray(obj2.result.list)) ? obj2.result.list.slice().reverse() : [];
+              if (list2.length >= 7) {
+                const closes2 = list2.map(function(k) { return Number(k[4]) || 0; }).filter(function(v) { return v > 0; });
+                const highs2 = list2.map(function(k) { return Number(k[2]) || 0; }).filter(function(v) { return v > 0; });
+                const lows2 = list2.map(function(k) { return Number(k[3]) || 0; }).filter(function(v) { return v > 0; });
+                const sum2 = buildClientCandleSummary_(closes2, highs2, lows2, 'BYBIT');
+                if (sum2) { ST.market[sym] = sum2; return; }
+              }
+            }
+          } catch (e) {}
+
+          // C) OKX v5 Spot fallback
+          try {
+            const inst = mapBinanceSym_(sym) + '-USDT';
+            const r3 = await fetch('https://www.okx.com/api/v5/market/candles?instId=' + encodeURIComponent(inst) + '&bar=1D&limit=90');
+            if (r3.ok) {
+              const obj3 = await r3.json();
+              const list3 = Array.isArray(obj3.data) ? obj3.data.slice().reverse() : [];
+              if (list3.length >= 7) {
+                const closes3 = list3.map(function(k) { return Number(k[4]) || 0; }).filter(function(v) { return v > 0; });
+                const highs3 = list3.map(function(k) { return Number(k[2]) || 0; }).filter(function(v) { return v > 0; });
+                const lows3 = list3.map(function(k) { return Number(k[3]) || 0; }).filter(function(v) { return v > 0; });
+                const sum3 = buildClientCandleSummary_(closes3, highs3, lows3, 'OKX');
+                if (sum3) { ST.market[sym] = sum3; return; }
+              }
+            }
           } catch (e) {}
         }));
         applyLivePricesToState_();
         if (ST.demoMode) {
-          document.getElementById('hdrUpdated').textContent = '🧪 معاينة حية • أسعار Binance محدّثة (' + Object.keys(ST.market).length + ' عملة)';
+          document.getElementById('hdrUpdated').textContent = '🧪 معاينة حية • أسعار Binance/Bybit محدّثة (' + Object.keys(ST.market).length + ' عملة)';
         }
       } catch (e) {}
 
@@ -1049,13 +1104,14 @@
         h += '<button class="chip ' + (ST.tierFilter === tf ? 'active' : '') + '" onclick="ST.tierFilter=\'' + tf + '\';renderPortfolio_();">' + (tf === 'ALL' ? 'الكل' : tf) + '</button>';
       });
       h += '<button class="chip ' + (ST.showZero ? 'active' : '') + '" onclick="ST.showZero=!ST.showZero;renderPortfolio_();">' + (ST.showZero ? '✅ إخفاء 0' : '👁️ عرض الصفرية') + '</button>';
+      h += '<button class="chip" style="border-color:var(--border-gold);color:var(--gold-soft);" onclick="openAddCoinModal(\'HOLD\',\'\')">+ إضافة عملة</button>';
       h += '</div>';
 
       const list = (ST.showZero ? s.assets : s.active).filter(function(a) {
         return ST.tierFilter === 'ALL' || a.tier === ST.tierFilter;
       });
 
-      h += '<div class="sec-title"><span>💎 العملات (' + list.length + ')</span><span style="font-size:10.5px;color:var(--muted);">اضغط للتبديل / TradingView / التنبيهات</span></div>';
+      h += '<div class="sec-title"><span>💎 العملات (' + list.length + ')</span><button class="btn btn-gold btn-xs" onclick="openAddCoinModal(\'HOLD\',\'\')">+ إضافة أي عملة</button></div>';
       list.forEach(function(a) {
         const plUsd = a.currentValue - a.invested;
         const plPct = a.avgEntry > 0 && a.livePrice > 0 ? ((a.livePrice - a.avgEntry) / a.avgEntry) * 100 : 0;
@@ -1111,14 +1167,14 @@
         h += '<div class="card card-gold">';
         h += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">';
         h += '<span style="font-size:14px;font-weight:900;color:var(--gold-soft);">🛡️ حارس ما قبل التبديل (Pre-Swap Edge Guard)</span>';
-        h += '<a class="btn btn-outline btn-xs" href="https://www.tradingview.com/chart/?symbol=' + encodeURIComponent('BINANCE:' + mapBinanceSym_(fromObj.asset) + 'USDT/BINANCE:' + mapBinanceSym_(ST.guardTo) + 'USDT') + '" target="_blank">📈 شارت A/B</a>';
+        h += '<a class="btn btn-outline btn-xs" href="https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(getTvSymbol_(fromObj.asset, 'USDT') + '/' + getTvSymbol_(ST.guardTo, 'USDT')) + '" target="_blank">📈 شارت A/B</a>';
         h += '</div>';
 
         h += '<div class="grid-2 field">';
         h += '<div><label>تبيع من (Source A)</label><select onchange="ST.guardFrom=this.value;renderRotation_();">';
         activeCoins.forEach(function(a) { h += '<option value="' + esc_(a.asset) + '" ' + (a.asset === fromObj.asset ? 'selected' : '') + '>' + esc_(a.asset) + ' ($' + fmtNum_(a.currentValue, 0) + ')</option>'; });
         h += '</select></div>';
-        h += '<div><label>تبدّل إلى (Target B)</label><select onchange="ST.guardTo=this.value;renderRotation_();">';
+        h += '<div><label style="display:flex;justify-content:space-between;align-items:center;"><span>تبدّل إلى (Target B)</span><span style="color:var(--gold-soft);cursor:pointer;text-decoration:underline;" onclick="openAddCoinModal(\'WATCH\',\'\')">+ عملة</span></label><select onchange="ST.guardTo=this.value;ensureSingleCoinLoaded_(this.value);renderRotation_();">';
         toOptions.forEach(function(u) { h += '<option value="' + esc_(u) + '" ' + (u === ST.guardTo ? 'selected' : '') + '>' + esc_(u) + ' (⭐' + getCoinRating_(u) + ' • ' + getCoinTier_(u) + ')</option>'; });
         h += '</select></div></div>';
 
@@ -1186,7 +1242,7 @@
         h += '<div class="card" style="text-align:center;color:var(--muted);font-size:12px;">⏳ جاري تحميل بيانات 90 يوم من Binance لحساب النسب المتقاطعة...</div>';
       } else {
         pairs.slice(0, 14).forEach(function(pr) {
-          const tvUrl = 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent('BINANCE:' + mapBinanceSym_(pr.symA) + 'USDT/BINANCE:' + mapBinanceSym_(pr.symB) + 'USDT');
+          const tvUrl = 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(getTvSymbol_(pr.symA, 'USDT') + '/' + getTvSymbol_(pr.symB, 'USDT'));
           h += '<div class="ratio-card ' + pr.verdict.cardCls + '">';
           h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">';
           h += '<div style="font-size:14px;font-weight:900;direction:ltr;">' + esc_(pr.symA) + ' / ' + esc_(pr.symB) + ' <span class="pill p-gold" style="font-size:9px;padding:1px 5px;">⭐' + pr.targetRating + ' ' + pr.targetTier + '</span></div>';
@@ -1365,7 +1421,7 @@
       let h = '<div class="card card-gold">';
       h += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">';
       h += '<span style="font-size:14px;font-weight:900;color:var(--gold-soft);">🔭 رادار العملات القوية المتأخرة (Laggard Hunter)</span>';
-      h += '<span class="pill p-gold">نطاق 90 يوم</span></div>';
+      h += '<button class="btn btn-gold btn-xs" onclick="openAddCoinModal(\'WATCH\',\'\')">+ أضف عملة</button></div>';
       h += '<div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">يرصد العملات ذات التقييم العالي اللي لسه قريبة من قيعان نطاق 90 يوم عشان تعرف تنقل أرباحك فين بعد ما عملتك تطلع.</div>';
       h += '<div class="chips" style="margin-bottom:0;">';
       [6, 7, 7.5, 8].forEach(function(mr) {
@@ -1377,7 +1433,7 @@
         h += '<div class="card" style="text-align:center;color:var(--muted);font-size:12px;">⏳ جاري سحب نطاقات الـ 90 يوم من Binance...</div>';
       } else {
         laggards.slice(0, 10).forEach(function(lg) {
-          const tvUrl = 'https://www.tradingview.com/chart/?symbol=BINANCE:' + encodeURIComponent(mapBinanceSym_(lg.sym) + 'USDT');
+          const tvUrl = 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(getTvSymbol_(lg.sym, 'USDT'));
           h += '<div class="ratio-card ' + (lg.m.pos90 <= 35 ? 'golden' : '') + '">';
           h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">';
           h += '<div style="font-size:14px;font-weight:900;">' + esc_(lg.sym) + ' <span class="pill p-gold" style="font-size:9px;padding:1px 5px;">⭐' + lg.rating + ' ' + lg.tier + '</span></div>';
@@ -1533,6 +1589,263 @@
       document.getElementById('pane_targets').innerHTML = h;
     }
 
+
+    // جلب بيانات عملة واحدة فوراً عند إضافتها أو اختيارها
+    async function fetchSingleCoinMarketData_(rawSym) {
+      const sym = String(rawSym || '').trim().toUpperCase().replace(/[^A-Z0-9._-]/g, '');
+      if (!sym) return null;
+      if (sym === 'USDT' || sym === 'USDC' || sym === 'FDUSD' || sym === 'DAI') {
+        return { last: 1, source: 'STABLE', high90: 1, low90: 1, pos90: 50, dd90: 0, chg24h: 0, chg7d: 0, chg14d: 0, chg30d: 0, chg90d: 0, closes: [1, 1, 1, 1] };
+      }
+      const nowMs = Date.now();
+      const maxStaleMs = 48 * 3600 * 1000;
+      const pair = mapBinanceSym_(sym) + 'USDT';
+
+      // 1) Binance (freshness checked)
+      try {
+        const r = await fetch('https://api.binance.com/api/v3/klines?symbol=' + encodeURIComponent(pair) + '&interval=1d&limit=90');
+        if (r.ok) {
+          const klines = await r.json();
+          if (Array.isArray(klines) && klines.length >= 7) {
+            const lastCloseTime = Number(klines[klines.length - 1][6]) || 0;
+            if ((nowMs - lastCloseTime) <= maxStaleMs) {
+              const closes = klines.map(function(k) { return Number(k[4]) || 0; }).filter(function(v) { return v > 0; });
+              const highs = klines.map(function(k) { return Number(k[2]) || 0; }).filter(function(v) { return v > 0; });
+              const lows = klines.map(function(k) { return Number(k[3]) || 0; }).filter(function(v) { return v > 0; });
+              const sum = buildClientCandleSummary_(closes, highs, lows, 'BINANCE');
+              if (sum) { ST.market[sym] = sum; return sum; }
+            }
+          }
+        }
+      } catch (e) {}
+
+      // 2) Bybit v5 Spot
+      try {
+        const r2 = await fetch('https://api.bybit.com/v5/market/kline?category=spot&symbol=' + encodeURIComponent(pair) + '&interval=D&limit=90');
+        if (r2.ok) {
+          const obj2 = await r2.json();
+          const list2 = (obj2.result && Array.isArray(obj2.result.list)) ? obj2.result.list.slice().reverse() : [];
+          if (list2.length >= 7) {
+            const closes2 = list2.map(function(k) { return Number(k[4]) || 0; }).filter(function(v) { return v > 0; });
+            const highs2 = list2.map(function(k) { return Number(k[2]) || 0; }).filter(function(v) { return v > 0; });
+            const lows2 = list2.map(function(k) { return Number(k[3]) || 0; }).filter(function(v) { return v > 0; });
+            const sum2 = buildClientCandleSummary_(closes2, highs2, lows2, 'BYBIT');
+            if (sum2) { ST.market[sym] = sum2; return sum2; }
+          }
+        }
+      } catch (e) {}
+
+      // 3) OKX v5 Spot
+      try {
+        const inst = mapBinanceSym_(sym) + '-USDT';
+        const r3 = await fetch('https://www.okx.com/api/v5/market/candles?instId=' + encodeURIComponent(inst) + '&bar=1D&limit=90');
+        if (r3.ok) {
+          const obj3 = await r3.json();
+          const list3 = Array.isArray(obj3.data) ? obj3.data.slice().reverse() : [];
+          if (list3.length >= 7) {
+            const closes3 = list3.map(function(k) { return Number(k[4]) || 0; }).filter(function(v) { return v > 0; });
+            const highs3 = list3.map(function(k) { return Number(k[2]) || 0; }).filter(function(v) { return v > 0; });
+            const lows3 = list3.map(function(k) { return Number(k[3]) || 0; }).filter(function(v) { return v > 0; });
+            const sum3 = buildClientCandleSummary_(closes3, highs3, lows3, 'OKX');
+            if (sum3) { ST.market[sym] = sum3; return sum3; }
+          }
+        }
+      } catch (e) {}
+
+      // 4) Apps Script fallback if connected
+      if (!ST.demoMode) {
+        try {
+          const res = await callApi_('lookupCoinPrice', [sym]);
+          if (res && res.analytics) { ST.market[sym] = res.analytics; return res.analytics; }
+          if (res && res.price > 0) return { last: res.price, source: res.source || 'SPOT' };
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    function ensureSingleCoinLoaded_(sym) {
+      const u = String(sym || '').trim().toUpperCase();
+      if (!u || ST.market[u]) return;
+      fetchSingleCoinMarketData_(u).then(function(sum) {
+        if (sum) renderAll_();
+      });
+    }
+
+    function openAddCoinModal(defaultMode, defaultSym) {
+      const mode = defaultMode === 'WATCH' ? 'WATCH' : 'HOLD';
+      let h = '<div class="modal-head"><div style="font-size:15.5px;font-weight:900;color:var(--gold-soft);">➕ إضافة عملة جديدة</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
+
+      h += '<div class="grid-2 field">';
+      h += '<button class="btn ' + (mode === 'HOLD' ? 'btn-gold' : 'btn-outline') + '" id="acMode_HOLD" onclick="pickAddCoinMode(\'HOLD\')">💰 إضافة برصيد (شراء)</button>';
+      h += '<button class="btn ' + (mode === 'WATCH' ? 'btn-blue' : 'btn-outline') + '" id="acMode_WATCH" onclick="pickAddCoinMode(\'WATCH\')">👁️ للمراقبة والرادار (0)</button>';
+      h += '</div>';
+      h += '<input type="hidden" id="acMode" value="' + mode + '" />';
+
+      h += '<div class="field"><label>رمز العملة (Symbol — مثال: SUI, FET, TON, PEPE, SOL)</label>';
+      h += '<div style="display:flex;gap:7px;">';
+      h += '<input id="acSym" class="input" style="direction:ltr;text-transform:uppercase;font-weight:900;font-size:15px;" value="' + esc_(defaultSym || '') + '" placeholder="SUI" onchange="lookupNewCoinPriceUI()" />';
+      h += '<button type="button" class="btn btn-outline" style="white-space:nowrap;" onclick="lookupNewCoinPriceUI()">🔍 السعر الحي</button>';
+      h += '</div>';
+      h += '<div id="acLookupStatus" style="font-size:11px;color:var(--gold-soft);font-weight:800;margin-top:4px;min-height:16px;">اكتب الرمز واضغط «🔍 السعر الحي» لجلبه تلقائياً من Binance / Bybit / OKX</div>';
+      h += '</div>';
+
+      h += '<div id="acHoldFields" class="' + (mode === 'HOLD' ? '' : 'hidden') + '">';
+      h += '<div class="grid-2 field">';
+      h += '<div><label>الكمية (Quantity)</label><input id="acQty" class="input" type="number" step="any" placeholder="مثال: 500" oninput="updateAddCoinTotalPreview()" /></div>';
+      h += '<div><label>متوسط سعر الدخول ($)</label><input id="acAvg" class="input" type="number" step="any" placeholder="0.00" oninput="updateAddCoinTotalPreview()" /></div>';
+      h += '</div>';
+      h += '<div id="acTotalPreview" style="font-size:11.5px;color:#6ee7b7;font-weight:800;margin-bottom:8px;"></div>';
+      h += '</div>';
+
+      h += '<div class="grid-3 field">';
+      h += '<div><label>السعر الحالي ($)</label><input id="acLive" class="input" type="number" step="any" placeholder="تلقائي" /></div>';
+      h += '<div><label>التصنيف (Tier)</label><select id="acTier"><option value="LARGE">LARGE</option><option value="MID" selected>MID</option><option value="LOW">LOW</option><option value="CASH">CASH</option></select></div>';
+      h += '<div><label>التقييم /10</label><input id="acRating" class="input" type="number" step="0.5" min="1" max="10" value="7.5" /></div>';
+      h += '</div>';
+
+      h += '<div class="grid-3 field">';
+      h += '<div><label>المحفظة / المنصة</label><select id="acWallet"><option>Binance</option><option>Bybit</option><option>OKX</option><option>Tangem</option><option>Rabby</option></select></div>';
+      h += '<div><label>🔔 تنبيه بيع TP ($)</label><input id="acAlHigh" class="input" type="number" step="any" placeholder="اختياري" /></div>';
+      h += '<div><label>🔔 تنبيه دخول DCA ($)</label><input id="acAlLow" class="input" type="number" step="any" placeholder="اختياري" /></div>';
+      h += '</div>';
+
+      h += '<div id="acLedgerRow" class="' + (mode === 'HOLD' ? '' : 'hidden') + ' field">';
+      h += '<label style="display:flex;align-items:center;gap:7px;cursor:pointer;"><input type="checkbox" id="acLogLedger" checked /> تسجيلها كصفقة شراء في سجل الصفقات (Ledger)</label></div>';
+
+      h += '<div class="field"><label>ملاحظة (مستوى VPVR أو سبب الإضافة)</label><input id="acNotes" class="input" placeholder="مثال: عملة قوية للتناوب من OP" /></div>';
+      h += '<button class="btn btn-gold btn-full" onclick="submitAddCoinNow(this)">✅ حفظ العملة في شيت Pumpino</button>';
+
+      openModal_(h);
+      if (defaultSym) lookupNewCoinPriceUI();
+    }
+
+    function pickAddCoinMode(m) {
+      document.getElementById('acMode').value = m;
+      document.getElementById('acMode_HOLD').className = 'btn ' + (m === 'HOLD' ? 'btn-gold' : 'btn-outline');
+      document.getElementById('acMode_WATCH').className = 'btn ' + (m === 'WATCH' ? 'btn-blue' : 'btn-outline');
+      document.getElementById('acHoldFields').classList.toggle('hidden', m !== 'HOLD');
+      document.getElementById('acLedgerRow').classList.toggle('hidden', m !== 'HOLD');
+    }
+
+    function updateAddCoinTotalPreview() {
+      const q = Number(document.getElementById('acQty').value) || 0;
+      const p = Number(document.getElementById('acAvg').value) || 0;
+      const el = document.getElementById('acTotalPreview');
+      if (!el) return;
+      el.textContent = (q > 0 && p > 0) ? ('💵 إجمالي قيمة الدخول: $' + fmtNum_(q * p, 2)) : '';
+    }
+
+    async function lookupNewCoinPriceUI() {
+      const symEl = document.getElementById('acSym');
+      const stEl = document.getElementById('acLookupStatus');
+      if (!symEl || !stEl) return;
+      const sym = symEl.value.trim().toUpperCase().replace(/[^A-Z0-9._-]/g, '');
+      symEl.value = sym;
+      if (!sym) return;
+
+      stEl.textContent = '⏳ جاري البحث عن سعر ' + sym + ' في Binance / Bybit / OKX...';
+      const tierGuess = getCoinTier_(sym);
+      const tierSel = document.getElementById('acTier');
+      if (tierSel) tierSel.value = tierGuess;
+      const ratInp = document.getElementById('acRating');
+      if (ratInp) ratInp.value = getCoinRating_(sym);
+
+      const m = await fetchSingleCoinMarketData_(sym);
+      if (m && m.last > 0) {
+        const liveInp = document.getElementById('acLive');
+        const avgInp = document.getElementById('acAvg');
+        if (liveInp) liveInp.value = m.last;
+        if (avgInp && !avgInp.value) avgInp.value = m.last;
+        updateAddCoinTotalPreview();
+        stEl.innerHTML = '✅ تم العثور على <b>' + esc_(sym) + '</b> في <b>' + esc_(m.source || 'SPOT') + '</b>: السعر الحي <b style="color:#6ee7b7;">$' + fmtPrice_(m.last) + '</b>' + (m.pos90 !== undefined ? (' • موقع 90 يوم: ' + m.pos90 + '%') : '');
+      } else {
+        stEl.innerHTML = '⚠️ لم يتم العثور على زوج ' + esc_(sym) + '/USDT تلقائياً — يمكنك إدخال السعر يدوياً وحفظ العملة.';
+      }
+    }
+
+    function submitAddCoinNow(btn) {
+      const mode = document.getElementById('acMode').value;
+      const sym = document.getElementById('acSym').value.trim().toUpperCase().replace(/[^A-Z0-9._-]/g, '');
+      if (!sym) { showToast('⚠️ أدخل رمز العملة أولاً'); return; }
+
+      const qty = mode === 'HOLD' ? (Number(document.getElementById('acQty').value) || 0) : 0;
+      const livePrice = Number(document.getElementById('acLive').value) || 0;
+      const avgEntry = mode === 'HOLD' ? (Number(document.getElementById('acAvg').value) || livePrice) : livePrice;
+
+      if (mode === 'HOLD' && qty <= 0) {
+        showToast('⚠️ أدخل الكمية أو اختر «للمراقبة والرادار (0)»');
+        return;
+      }
+
+      const payload = {
+        symbol: sym,
+        qty: qty,
+        avgEntry: avgEntry,
+        livePrice: livePrice,
+        tier: document.getElementById('acTier').value,
+        wallet: document.getElementById('acWallet').value,
+        rating: Number(document.getElementById('acRating').value) || 6,
+        alertHigh: Number(document.getElementById('acAlHigh').value) || 0,
+        alertLow: Number(document.getElementById('acAlLow').value) || 0,
+        notes: document.getElementById('acNotes').value.trim(),
+        logLedger: Boolean(document.getElementById('acLogLedger') && document.getElementById('acLogLedger').checked)
+      };
+
+      if (ST.demoMode) {
+        const effLive = livePrice || avgEntry || 1;
+        const exist = (ST.data.assets || []).find(function(x) { return x.asset === sym; });
+        if (exist) {
+          exist.qty += qty;
+          exist.invested += qty * avgEntry;
+          exist.avgEntry = exist.qty > 0 ? (exist.invested / exist.qty) : avgEntry;
+          exist.livePrice = effLive;
+          exist.currentValue = exist.qty * effLive;
+          exist.tier = payload.tier;
+          exist.wallet = payload.wallet;
+          exist.rating = payload.rating;
+        } else {
+          ST.data.assets.push({
+            asset: sym, qty: qty, avgEntry: avgEntry, livePrice: effLive,
+            invested: qty * avgEntry, currentValue: qty * effLive,
+            tier: payload.tier, wallet: payload.wallet, rating: payload.rating,
+            alertHigh: payload.alertHigh, alertLow: payload.alertLow, notes: payload.notes
+          });
+        }
+        if (qty === 0) ST.showZero = true;
+        closeModal();
+        renderAll_();
+        showToast('✅ تمت إضافة ' + sym + ' في وضع التجربة');
+        return;
+      }
+
+      if (btn) btn.disabled = true;
+      showToast('⏳ جاري إضافة ' + sym + ' إلى شيت Pumpino...');
+      callApi_('addCustomCoin', [payload])
+        .then(function() {
+          if (qty === 0) ST.showZero = true;
+          closeModal();
+          showToast('✅ تمت إضافة ' + sym + ' ومزامنة PortfolioData و LivePrices!');
+          loadPortfolio_(false);
+        })
+        .catch(function(err) {
+          if (btn) btn.disabled = false;
+          showToast('⚠️ ' + err.message);
+        });
+    }
+
+    function confirmDeleteZeroCoin(sym) {
+      if (ST.demoMode) {
+        ST.data.assets = ST.data.assets.filter(function(x) { return x.asset !== sym; });
+        closeModal();
+        renderAll_();
+        return;
+      }
+      showToast('⏳ جاري حذف ' + sym + '...');
+      callApi_('deleteZeroCoin', [sym])
+        .then(function() { closeModal(); showToast('🗑️ تم حذف ' + sym); loadPortfolio_(false); })
+        .catch(function(err) { showToast('⚠️ ' + err.message); });
+    }
+
     // =====================================================================
     // المودالات (تفاصيل العملة + الأدوات + الصفقات + السلاسل + تنبيه النسب)
     // =====================================================================
@@ -1540,8 +1853,8 @@
       const a = (ST.data.assets || []).find(function(x) { return x.asset === sym; });
       if (!a) return;
       const bSym = mapBinanceSym_(a.asset);
-      const tvUsdt = 'https://www.tradingview.com/chart/?symbol=BINANCE:' + encodeURIComponent(bSym + 'USDT');
-      const tvBtc = 'https://www.tradingview.com/chart/?symbol=BINANCE:' + encodeURIComponent(bSym + 'BTC');
+      const tvUsdt = 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(getTvSymbol_(a.asset, 'USDT'));
+      const tvBtc = 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent(getTvSymbol_(a.asset, 'BTC'));
       const cgUrl = 'https://www.coinglass.com/currencies/' + encodeURIComponent(a.asset);
 
       let h = '<div class="modal-head"><div style="font-size:15.5px;font-weight:900;color:var(--gold-soft);">💎 ' + esc_(a.asset) + ' — $' + fmtPrice_(a.livePrice) + '</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
@@ -1574,6 +1887,9 @@
 
       h += '<div class="field"><label>ملاحظة (مستويات VPVR / VWAP / خطة التبديل)</label><input id="mNotes" class="input" value="' + esc_(a.notes || '') + '" /></div>';
       h += '<button class="btn btn-gold btn-full" onclick="submitAssetMeta(\'' + esc_(a.asset) + '\', this)">💾 حفظ الإعدادات والتنبيهات</button>';
+      if ((Number(a.qty) || 0) === 0 && a.tier !== 'CASH') {
+        h += '<button class="btn btn-outline btn-full" style="margin-top:8px;color:#fca5a5;border-color:rgba(239,68,68,0.35);" onclick="confirmDeleteZeroCoin(\'' + esc_(a.asset) + '\')">🗑️ حذف العملة من المراقبة</button>';
+      }
       openModal_(h);
     }
 
