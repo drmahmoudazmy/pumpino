@@ -1,0 +1,1851 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Pumpino Pro V2 — Rotation & Multiples OS</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Pumpino Pro" />
+  <meta name="theme-color" content="#06070a" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #06070a;
+      --card: #10131a;
+      --card-2: #161a24;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-gold: rgba(212, 175, 55, 0.42);
+      --gold: #d4af37;
+      --gold-soft: #f3dc98;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.14);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --blue: #38bdf8;
+      --blue-bg: rgba(56, 189, 248, 0.14);
+      --purple: #a78bfa;
+      --purple-bg: rgba(167, 139, 250, 0.14);
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: "Cairo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at 50% -10%, #181c28 0%, #06070a 56%);
+      color: var(--text);
+      padding-bottom: calc(88px + env(safe-area-inset-bottom));
+      min-height: 100vh;
+    }
+    .hidden { display: none !important; }
+
+    /* Auth / Entry Screen */
+    #authScreen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .auth-box {
+      width: 100%;
+      max-width: 400px;
+      background: linear-gradient(160deg, #141824, #0a0c11);
+      border: 1px solid var(--border-gold);
+      border-radius: 24px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 28px 64px rgba(0,0,0,0.78);
+    }
+    .brand-mark {
+      font-size: 27px;
+      font-weight: 900;
+      background: linear-gradient(135deg, #fff6d6, #d4af37);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 0.6px;
+    }
+    .brand-tag {
+      display: inline-block;
+      margin: 4px 0 16px;
+      padding: 3px 11px;
+      border-radius: 999px;
+      background: rgba(212, 175, 55, 0.14);
+      border: 1px solid var(--border-gold);
+      color: var(--gold-soft);
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      background: rgba(9, 11, 16, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+    }
+    .hdr-row { max-width: 720px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .hdr-title { font-size: 15.5px; font-weight: 900; color: var(--gold-soft); display: flex; align-items: center; gap: 6px; }
+    .hdr-sub { font-size: 10.5px; color: var(--muted); font-weight: 700; }
+    .icon-btn {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 6px 9px;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    main { max-width: 720px; margin: 0 auto; padding: 13px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 11px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+    }
+    .card-gold {
+      background: linear-gradient(155deg, rgba(212,175,55,0.13) 0%, #10131a 56%);
+      border-color: var(--border-gold);
+    }
+    .card-blue {
+      background: linear-gradient(155deg, rgba(56,189,248,0.12) 0%, #10131a 58%);
+      border-color: rgba(56,189,248,0.36);
+    }
+    .demo-banner {
+      background: linear-gradient(135deg, rgba(245,158,11,0.18), rgba(212,175,55,0.1));
+      border: 1px solid rgba(245,158,11,0.45);
+      border-radius: 13px;
+      padding: 9px 12px;
+      margin-bottom: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #fde68a;
+    }
+
+    .hero-val {
+      font-size: 33px;
+      font-weight: 900;
+      direction: ltr;
+      text-align: center;
+      letter-spacing: -0.6px;
+      margin: 2px 0;
+    }
+    .hero-sub-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      direction: ltr;
+      white-space: nowrap;
+    }
+    .p-green { background: var(--green-bg); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.35); }
+    .p-red { background: var(--red-bg); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
+    .p-amber { background: var(--amber-bg); color: #fcd34d; border: 1px solid rgba(245,158,11,0.35); }
+    .p-blue { background: var(--blue-bg); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.35); }
+    .p-purple { background: var(--purple-bg); color: #ddd6fe; border: 1px solid rgba(167,139,250,0.35); }
+    .p-gold { background: rgba(212,175,55,0.16); color: var(--gold-soft); border: 1px solid var(--border-gold); }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 11px; }
+    .kpi-tile {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 10px;
+      text-align: center;
+    }
+    .kpi-v { font-size: 15px; font-weight: 900; direction: ltr; }
+    .kpi-l { font-size: 10.5px; color: var(--muted); font-weight: 700; margin-top: 2px; }
+
+    .sec-title {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--gold-soft);
+      margin: 14px 2px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .asset-row {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: border-color 0.14s ease, transform 0.08s ease;
+    }
+    .asset-row:hover { border-color: var(--border-gold); }
+    .asset-row:active { transform: scale(0.99); }
+    .asset-sym { font-size: 15px; font-weight: 900; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .asset-meta { font-size: 11px; color: var(--muted); font-weight: 700; margin-top: 2px; direction: ltr; text-align: right; }
+    .asset-right { text-align: left; direction: ltr; flex-shrink: 0; }
+    .asset-usd { font-size: 15px; font-weight: 900; }
+
+    /* 90D Range & Ratio Gauge */
+    .gauge-wrap { margin: 7px 0 4px; }
+    .gauge-track {
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(16,185,129,0.55) 0%, rgba(245,158,11,0.5) 50%, rgba(239,68,68,0.65) 100%);
+      position: relative;
+    }
+    .gauge-track.ratio-mode {
+      background: linear-gradient(90deg, rgba(239,68,68,0.55) 0%, rgba(245,158,11,0.5) 50%, rgba(16,185,129,0.75) 100%);
+    }
+    .gauge-dot {
+      position: absolute;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2.5px solid #0b0d12;
+      box-shadow: 0 0 10px rgba(255,255,255,0.85);
+      transform: translate(-50%, -50%);
+    }
+    .gauge-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 9.5px;
+      color: var(--muted);
+      font-weight: 700;
+      margin-top: 3px;
+      direction: ltr;
+    }
+
+    /* Ratio Pair Card */
+    .ratio-card {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 12px;
+      margin-bottom: 9px;
+    }
+    .ratio-card.golden { border-color: rgba(16,185,129,0.5); background: linear-gradient(155deg, rgba(16,185,129,0.08), var(--card-2) 60%); }
+    .ratio-card.warn { border-color: rgba(239,68,68,0.4); }
+
+    /* Rotation Chain Visual Path */
+    .chain-flow {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 8px 2px;
+      direction: ltr;
+    }
+    .chain-node {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border-gold);
+      border-radius: 11px;
+      padding: 7px 10px;
+      text-align: center;
+      flex-shrink: 0;
+      min-width: 78px;
+    }
+    .chain-node.current {
+      background: linear-gradient(135deg, rgba(212,175,55,0.22), rgba(16,185,129,0.16));
+      border-color: var(--gold);
+    }
+    .chain-arrow { color: var(--gold); font-weight: 900; font-size: 14px; flex-shrink: 0; }
+
+    /* Compounding Hop Row */
+    .hop-row {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+
+    .bar-track { height: 8px; background: rgba(255,255,255,0.07); border-radius: 999px; overflow: hidden; margin-top: 5px; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      border: none;
+      border-radius: 11px;
+      padding: 10px 13px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.08s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-gold { background: linear-gradient(135deg, #c59b27, #ebd07a); color: #120f08; }
+    .btn-green { background: var(--green); color: #052e16; }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-blue { background: var(--blue); color: #082f49; }
+    .btn-outline { background: rgba(255,255,255,0.05); color: var(--text); border: 1px solid var(--border); }
+    .btn-full { width: 100%; padding: 12px; font-size: 13px; }
+    .btn-sm { padding: 7px 10px; font-size: 11px; border-radius: 9px; }
+    .btn-xs { padding: 5px 8px; font-size: 10.5px; border-radius: 8px; }
+
+    .input, select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: #090b10;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+    .input:focus, select:focus { border-color: var(--gold); }
+    .field { margin-bottom: 10px; text-align: right; }
+    .field label { display: block; font-size: 11px; font-weight: 800; color: var(--muted); margin-bottom: 4px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 9px; }
+    .chip {
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .chip.active { background: var(--gold); color: #120f08; border-color: var(--gold); }
+
+    .fab {
+      position: fixed;
+      bottom: calc(74px + env(safe-area-inset-bottom));
+      left: 14px;
+      padding: 10px 15px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(135deg, #c59b27, #ebd07a);
+      color: #120f08;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 900;
+      cursor: pointer;
+      z-index: 35;
+      box-shadow: 0 10px 26px rgba(212, 175, 55, 0.44);
+    }
+
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      background: rgba(10, 12, 18, 0.96);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 2px 9px;
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+    .nav-btn span.ico { font-size: 17px; }
+    .nav-btn.active { color: var(--gold-soft); }
+
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.76);
+      backdrop-filter: blur(6px);
+      z-index: 80;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-sheet {
+      width: 100%;
+      max-width: 560px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #11141d;
+      border-top: 1px solid var(--border-gold);
+      border-radius: 22px 22px 0 0;
+      padding: 18px 16px 26px;
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+    .toast {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1f2433;
+      border: 1px solid var(--border-gold);
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      z-index: 120;
+      display: none;
+      max-width: 92vw;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Auth / Entry Screen -->
+  <div id="authScreen">
+    <div class="auth-box">
+      <div class="brand-mark">PUMPINO PRO V2</div>
+      <div class="brand-tag">ROTATION & MULTIPLES OS • SPOT ONLY</div>
+      <div class="field">
+        <label>رابط Apps Script API لشيت Pumpino (يُحفظ مرة واحدة)</label>
+        <input id="apiUrlInput" class="input" style="direction:ltr;font-size:12px;" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <div class="field">
+        <label>الرقم السري (PIN)</label>
+        <input id="pinInput" class="input" type="password" inputmode="numeric" style="text-align:center;font-size:22px;letter-spacing:8px;direction:ltr;" placeholder="••••" />
+      </div>
+      <div id="authErr" style="color:#fca5a5;font-size:12px;font-weight:800;min-height:18px;margin-bottom:8px;"></div>
+      <button class="btn btn-gold btn-full" style="margin-bottom:9px;" onclick="doConnect()">🔓 دخول ومزامنة شيت Pumpino</button>
+      <button class="btn btn-outline btn-full" onclick="enterDemoMode()">🚀 تجربة فورية حية (ببيانات محفظتك وأسعار Binance)</button>
+    </div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div id="appShell" class="hidden">
+    <header>
+      <div class="hdr-row">
+        <div>
+          <div class="hdr-title">⚡ Pumpino Pro <span class="pill p-gold" style="font-size:9px;padding:1px 6px;">V2.0</span></div>
+          <div class="hdr-sub" id="hdrUpdated">جاري التحميل...</div>
+        </div>
+        <div style="display:flex;gap:5px;">
+          <button class="icon-btn" onclick="refreshAllLive_(this)" title="تحديث الأسعار ونسب 90 يوم">🔄 حي</button>
+          <button class="icon-btn" onclick="openSettingsModal()" title="الإعدادات والتنبيهات">⚙️</button>
+          <button class="icon-btn" onclick="doLogout()">خروج</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div id="demoBanner" class="demo-banner hidden">
+        <span>🧪 وضع التجربة الحي (أسعار Binance فعلية — بدون كتابة في الشيت)</span>
+        <button class="btn btn-gold btn-xs" onclick="doLogout()">ربط الشيت</button>
+      </div>
+      <div id="pane_portfolio"></div>
+      <div id="pane_rotation" class="hidden"></div>
+      <div id="pane_chains" class="hidden"></div>
+      <div id="pane_radar" class="hidden"></div>
+      <div id="pane_targets" class="hidden"></div>
+    </main>
+
+    <button class="fab" onclick="openTradeModal('SWAP', '')">⇄ تبديل / صفقة</button>
+
+    <nav class="bottom-nav">
+      <button class="nav-btn active" id="nav_portfolio" onclick="switchTab('portfolio')"><span class="ico">💼</span><span>المحفظة</span></button>
+      <button class="nav-btn" id="nav_rotation" onclick="switchTab('rotation')"><span class="ico">🔄</span><span>التبديل</span></button>
+      <button class="nav-btn" id="nav_chains" onclick="switchTab('chains')"><span class="ico">🧬</span><span>الإكسات</span></button>
+      <button class="nav-btn" id="nav_radar" onclick="switchTab('radar')"><span class="ico">🔭</span><span>الرادار</span></button>
+      <button class="nav-btn" id="nav_targets" onclick="switchTab('targets')"><span class="ico">🎯</span><span>الأهداف</span></button>
+    </nav>
+  </div>
+
+  <div id="modalBg" class="modal-bg" onclick="if(event.target===this) closeModal()">
+    <div id="modalBody" class="modal-sheet"></div>
+  </div>
+  <div id="toast" class="toast"></div>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function() {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function() {});
+      });
+    }
+
+    const ST = {
+      demoMode: false,
+      apiUrl: '',
+      pin: '',
+      tab: 'portfolio',
+      showZero: false,
+      tierFilter: 'ALL',
+      data: null,
+      market: {}, // { SYM: { last, chg24h, chg7d, chg14d, chg30d, chg90d, high90, low90, pos90, dd90, closes:[] } }
+      marketLoading: false,
+      // Rotation Radar & Pre-Swap Guard
+      rotSource: 'OP',
+      rotFilter: 'ALL',
+      guardFrom: 'OP',
+      guardTo: 'ETH',
+      guardPct: 35,
+      guardLockPct: 20,
+      // Compounding Multi-Hop Planner
+      planStartUsd: 0,
+      planLockPct: 20,
+      planHops: [
+        { coin: 'OP', gainPct: 80 },
+        { coin: 'ARB', gainPct: 70 },
+        { coin: 'LINK', gainPct: 65 },
+        { coin: 'ETH', gainPct: 50 }
+      ],
+      // Radar & Targets
+      radarMinRating: 7,
+      simTrimCoin: 'OP',
+      simTrimPct: 40,
+      simTrimPrice: 0,
+      simRevCoin: 'OP',
+      simFreeRollCoin: 'OP',
+      simFreeRollPrice: 0,
+      simDcaCoin: 'OP',
+      simDcaUsd: 250,
+      simDcaPrice: 0,
+      targetsSubTab: 'calculators'
+    };
+
+    const DEMO_SNAPSHOT = {
+      updatedAt: 'معاينة حية الآن',
+      mainCap: 4545,
+      config: { targetLarge: 50, targetMid: 35, targetLow: 15, targetCash: 0, lockProfitPct: 20, alertEmail: 'donazmone@gmail.com' },
+      alertTriggerActive: false,
+      assets: [
+        { asset: 'OP', qty: 30506, avgEntry: 0.0711, livePrice: 0.073, invested: 2170, currentValue: 2227, tier: 'MID', wallet: 'Binance', rating: 7.5, alertHigh: 0.133, alertLow: 0.058, notes: 'المركز الأساسي — مراقبة VPVR للتبديل لـ Large' },
+        { asset: 'STX', qty: 92, avgEntry: 1.05, livePrice: 0.92, invested: 96.6, currentValue: 84.6, tier: 'MID', wallet: 'OKX', rating: 7.5, alertHigh: 0, alertLow: 0, notes: '' },
+        { asset: 'HNT', qty: 24, avgEntry: 3.9, livePrice: 3.1, invested: 93.6, currentValue: 74.4, tier: 'LOW', wallet: 'Bybit', rating: 6.5, alertHigh: 0, alertLow: 0, notes: '' },
+        { asset: 'LTC', qty: 0.85, avgEntry: 88, livePrice: 78, invested: 74.8, currentValue: 66.3, tier: 'LARGE', wallet: 'Tangem', rating: 7, alertHigh: 0, alertLow: 0, notes: '' },
+        { asset: 'IOTA', qty: 340, avgEntry: 0.19, livePrice: 0.16, invested: 64.6, currentValue: 54.4, tier: 'LOW', wallet: 'Binance', rating: 6, alertHigh: 0, alertLow: 0, notes: '' },
+        { asset: 'AMP', qty: 11200, avgEntry: 0.0041, livePrice: 0.0044, invested: 45.9, currentValue: 49.3, tier: 'LOW', wallet: 'Binance', rating: 5.5, alertHigh: 0, alertLow: 0, notes: '' },
+        { asset: 'DYM', qty: 46, avgEntry: 1.4, livePrice: 0.95, invested: 64.4, currentValue: 43.7, tier: 'LOW', wallet: 'OKX', rating: 6, alertHigh: 0, alertLow: 0, notes: '' },
+        { asset: 'JASMY', qty: 1850, avgEntry: 0.024, livePrice: 0.02, invested: 44.4, currentValue: 37, tier: 'LOW', wallet: 'Bybit', rating: 6, alertHigh: 0, alertLow: 0, notes: '' },
+        { asset: 'SC', qty: 7500, avgEntry: 0.0048, livePrice: 0.0038, invested: 36, currentValue: 28.5, tier: 'LOW', wallet: 'Binance', rating: 5, alertHigh: 0, alertLow: 0, notes: '' },
+        { asset: 'STEEM', qty: 120, avgEntry: 0.24, livePrice: 0.18, invested: 28.8, currentValue: 21.6, tier: 'LOW', wallet: 'Binance', rating: 5, alertHigh: 0, alertLow: 0, notes: '' },
+        { asset: 'CORE', qty: 24, avgEntry: 0.92, livePrice: 0.65, invested: 22.1, currentValue: 15.6, tier: 'LOW', wallet: 'OKX', rating: 6, alertHigh: 0, alertLow: 0, notes: '' },
+        { asset: 'USDT', qty: 0, avgEntry: 1, livePrice: 1, invested: 0, currentValue: 0, tier: 'CASH', wallet: 'Binance', rating: 10, alertHigh: 0, alertLow: 0, notes: '' }
+      ],
+      watchlist: [
+        { asset: 'BTC', tier: 'LARGE', rating: 10 },
+        { asset: 'ETH', tier: 'LARGE', rating: 9.5 },
+        { asset: 'SOL', tier: 'LARGE', rating: 8.5 },
+        { asset: 'LINK', tier: 'LARGE', rating: 8.5 },
+        { asset: 'ARB', tier: 'MID', rating: 7.5 },
+        { asset: 'SUI', tier: 'MID', rating: 8 },
+        { asset: 'INJ', tier: 'MID', rating: 8 },
+        { asset: 'RENDER', tier: 'MID', rating: 8 },
+        { asset: 'FET', tier: 'MID', rating: 8 },
+        { asset: 'NEAR', tier: 'MID', rating: 7.5 },
+        { asset: 'AVAX', tier: 'LARGE', rating: 8 },
+        { asset: 'TIA', tier: 'MID', rating: 7.5 },
+        { asset: 'SEI', tier: 'MID', rating: 7.5 },
+        { asset: 'APT', tier: 'MID', rating: 7.5 },
+        { asset: 'HBAR', tier: 'MID', rating: 7.5 }
+      ],
+      chains: [
+        {
+          id: 'CH_DEMO_1',
+          name: 'سلسلة مضاعفة رأس المال #1',
+          createdAt: '2026/10/15',
+          startUsd: 2170,
+          currentAsset: 'OP',
+          currentQty: 30506,
+          hopsCount: 1,
+          lockedProfitUsd: 0,
+          status: 'ACTIVE',
+          history: [
+            { hop: 1, date: '2026/10/15', asset: 'OP', qty: 30506, usd: 2170, note: 'تجميع على دعم VPVR' }
+          ]
+        }
+      ],
+      ratioAlerts: [
+        { id: 'RA_DEMO_1', createdAt: '2026/12/01', baseAsset: 'OP', quoteAsset: 'ETH', condition: '>=', targetRatio: 0.000045, note: 'تبديل جزء من OP إلى ETH عند قمة النسبة', triggered: false }
+      ],
+      ledger: [
+        { id: 'TR_DEMO_1', timestamp: '2026/11/10 04:15 م', type: 'SWAP', asset: 'ARB', qty: 1200, price: 0.58, totalUsd: 696, feeUsd: 0.7, realizedPl: 112, wallet: 'Binance', note: 'تبديل بعد صعود النسبة', toAsset: 'OP', toQty: 9800, toPrice: 0.071, chainId: 'CH_DEMO_1' }
+      ]
+    };
+
+    window.addEventListener('DOMContentLoaded', function() {
+      const savedUrl = localStorage.getItem('pumpino_standalone_api_url') || '';
+      const savedPin = localStorage.getItem('pumpino_standalone_pin') || '';
+      const urlInp = document.getElementById('apiUrlInput');
+      if (urlInp && savedUrl) urlInp.value = savedUrl;
+      if (savedUrl && savedPin) {
+        ST.apiUrl = savedUrl;
+        ST.pin = savedPin;
+        enterApp_();
+      }
+      const pInp = document.getElementById('pinInput');
+      if (pInp) pInp.addEventListener('keydown', function(e) { if (e.key === 'Enter') doConnect(); });
+    });
+
+    function callApi_(action, args) {
+      if (ST.demoMode) return Promise.reject(new Error('وضع التجربة فقط — اربط رابط Apps Script لحفظ التعديلات في الشيت'));
+      return fetch(ST.apiUrl, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: action, args: args || [], pin: ST.pin })
+      })
+      .then(function(r) { return r.text(); })
+      .then(function(txt) {
+        let obj = null;
+        try { obj = JSON.parse(txt); } catch (e) { throw new Error('تأكد من رابط Apps Script وإعداد Deploy: Anyone'); }
+        if (!obj.ok) {
+          if (obj.authError) {
+            localStorage.removeItem('pumpino_standalone_pin');
+            setTimeout(function() { location.reload(); }, 900);
+          }
+          throw new Error(obj.error || 'خطأ في الخادم');
+        }
+        return obj.result;
+      });
+    }
+
+    function doConnect() {
+      const url = document.getElementById('apiUrlInput').value.trim();
+      const pin = document.getElementById('pinInput').value.trim();
+      const errEl = document.getElementById('authErr');
+      if (!url || url.indexOf('script.google.com') === -1) {
+        errEl.textContent = '⚠️ الصق رابط Web App من Apps Script أولاً';
+        return;
+      }
+      if (!pin) { errEl.textContent = '⚠️ أدخل الرقم السري'; return; }
+      errEl.textContent = '⏳ جاري الاتصال بشيت Pumpino...';
+      ST.demoMode = false;
+      ST.apiUrl = url;
+      ST.pin = pin;
+      callApi_('verifyPin', [pin])
+        .then(function(res) {
+          if (res && res.ok) {
+            localStorage.setItem('pumpino_standalone_api_url', url);
+            localStorage.setItem('pumpino_standalone_pin', pin);
+            enterApp_();
+          } else {
+            errEl.textContent = (res && res.message) ? res.message : 'الرقم السري غير صحيح';
+          }
+        })
+        .catch(function(err) { errEl.textContent = '⚠️ ' + err.message; });
+    }
+
+    function enterDemoMode() {
+      ST.demoMode = true;
+      ST.data = JSON.parse(JSON.stringify(DEMO_SNAPSHOT));
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      document.getElementById('demoBanner').classList.remove('hidden');
+      document.getElementById('hdrUpdated').textContent = '🧪 وضع التجربة • جاري سحب أسعار Binance الحية...';
+      renderAll_();
+      loadLiveMarketAnalytics_(true);
+    }
+
+    function enterApp_() {
+      ST.demoMode = false;
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      document.getElementById('demoBanner').classList.add('hidden');
+      loadPortfolio_(false);
+    }
+
+    function doLogout() {
+      localStorage.removeItem('pumpino_standalone_pin');
+      
+      ST.demoMode = false;
+      location.reload();
+    }
+
+    function loadPortfolio_(refreshPrices) {
+      document.getElementById('hdrUpdated').textContent = '⏳ جاري المزامنة مع الشيت...';
+      callApi_('getPortfolioAppData', [Boolean(refreshPrices)])
+        .then(function(res) {
+          ST.data = res;
+          document.getElementById('hdrUpdated').textContent = '🕒 آخر تحديث: ' + (res.updatedAt || '');
+          syncDefaultSimCoins_();
+          renderAll_();
+          loadLiveMarketAnalytics_(false);
+          if (refreshPrices) showToast('✅ تم تحديث الأسعار ومزامنة الشيت');
+        })
+        .catch(function(err) {
+          document.getElementById('hdrUpdated').textContent = '⚠️ تعذر الاتصال';
+          showToast('⚠️ ' + err.message);
+        });
+    }
+
+    function syncDefaultSimCoins_() {
+      const active = getActiveAssets_();
+      if (!active.length) return;
+      const top = active[0].asset;
+      if (!active.some(function(a) { return a.asset === ST.rotSource; })) ST.rotSource = top;
+      if (!active.some(function(a) { return a.asset === ST.guardFrom; })) ST.guardFrom = top;
+      if (!active.some(function(a) { return a.asset === ST.simTrimCoin; })) ST.simTrimCoin = top;
+      if (!active.some(function(a) { return a.asset === ST.simRevCoin; })) ST.simRevCoin = top;
+      if (!active.some(function(a) { return a.asset === ST.simFreeRollCoin; })) ST.simFreeRollCoin = top;
+      if (!active.some(function(a) { return a.asset === ST.simDcaCoin; })) ST.simDcaCoin = top;
+    }
+
+    function refreshAllLive_(btn) {
+      if (btn) btn.disabled = true;
+      if (ST.demoMode) {
+        loadLiveMarketAnalytics_(true).finally(function() {
+          if (btn) btn.disabled = false;
+          showToast('✅ تم تحديث أسعار Binance ونسب الـ 90 يوم');
+        });
+        return;
+      }
+      showToast('⏳ جاري تحديث الشيت ونسب الـ 90 يوم...');
+      callApi_('syncLivePricesNow', [])
+        .then(function() { return loadPortfolio_(false); })
+        .finally(function() { if (btn) btn.disabled = false; });
+    }
+
+    // جلب بيانات الـ 90 يوم مباشرة من Binance (أو من Apps Script) لحساب النسب المتقاطعة بدقة
+    function mapBinanceSym_(s) {
+      const u = String(s || '').toUpperCase();
+      if (u === 'MATIC') return 'POL';
+      if (u === 'RNDR') return 'RENDER';
+      return u;
+    }
+
+    function getAllUniverseSymbols_() {
+      const set = [];
+      function add(sym) {
+        const u = String(sym || '').trim().toUpperCase();
+        if (u && u !== 'USDT' && u !== 'USDC' && set.indexOf(u) === -1) set.push(u);
+      }
+      getActiveAssets_().forEach(function(a) { add(a.asset); });
+      ((ST.data && ST.data.watchlist) || []).forEach(function(w) { add(w.asset); });
+      ((ST.data && ST.data.ledger) || []).forEach(function(l) { add(l.asset); add(l.toAsset); });
+      ['BTC', 'ETH', 'SOL', 'LINK', 'OP', 'ARB', 'SUI', 'INJ', 'RENDER', 'FET', 'NEAR', 'AVAX', 'STX', 'TIA', 'SEI', 'APT', 'HBAR'].forEach(add);
+      return set.slice(0, 28);
+    }
+
+    function applyLivePricesToState_() {
+      if (!ST.data || !ST.data.assets) return;
+      ST.data.assets.forEach(function(a) {
+        const m = ST.market[a.asset];
+        if (m && m.last > 0 && a.tier !== 'CASH') {
+          a.livePrice = m.last;
+          a.currentValue = a.qty * m.last;
+        }
+      });
+    }
+
+    async function loadLiveMarketAnalytics_(forceDirectBinance) {
+      if (ST.marketLoading) return;
+      ST.marketLoading = true;
+      const syms = getAllUniverseSymbols_();
+
+      // 1) Try Apps Script backend first if connected (avoids any regional browser ISP block on Binance)
+      if (!ST.demoMode && !forceDirectBinance) {
+        try {
+          const res = await callApi_('fetchMarketAnalytics', [syms]);
+          if (res && res.analytics && Object.keys(res.analytics).length > 3) {
+            ST.market = Object.assign({}, ST.market, res.analytics);
+            applyLivePricesToState_();
+            ST.marketLoading = false;
+            renderAll_();
+            return;
+          }
+        } catch (e) {}
+      }
+
+      // 2) Direct Binance public API (CORS enabled) — fast parallel batches
+      try {
+        await Promise.all(syms.map(async function(sym) {
+          const pair = mapBinanceSym_(sym) + 'USDT';
+          try {
+            const r = await fetch('https://api.binance.com/api/v3/klines?symbol=' + encodeURIComponent(pair) + '&interval=1d&limit=90');
+            if (!r.ok) return;
+            const klines = await r.json();
+            if (!Array.isArray(klines) || klines.length < 7) return;
+            const closes = klines.map(function(k) { return Number(k[4]) || 0; }).filter(function(v) { return v > 0; });
+            const highs = klines.map(function(k) { return Number(k[2]) || 0; }).filter(function(v) { return v > 0; });
+            const lows = klines.map(function(k) { return Number(k[3]) || 0; }).filter(function(v) { return v > 0; });
+            const last = closes[closes.length - 1];
+            const prev1 = closes[Math.max(0, closes.length - 2)];
+            const prev7 = closes[Math.max(0, closes.length - 8)];
+            const prev14 = closes[Math.max(0, closes.length - 15)];
+            const prev30 = closes[Math.max(0, closes.length - 31)];
+            const first = closes[0];
+            const high90 = Math.max.apply(null, highs);
+            const low90 = Math.min.apply(null, lows);
+            const pos90 = (high90 > low90) ? ((last - low90) / (high90 - low90)) * 100 : 50;
+            const dd90 = high90 > 0 ? ((last - high90) / high90) * 100 : 0;
+            const sampled = [];
+            for (let j = 0; j < closes.length; j += 3) sampled.push(closes[j]);
+            if (sampled[sampled.length - 1] !== last) sampled.push(last);
+            ST.market[sym] = {
+              last: last,
+              chg24h: prev1 > 0 ? ((last - prev1) / prev1) * 100 : 0,
+              chg7d: prev7 > 0 ? ((last - prev7) / prev7) * 100 : 0,
+              chg14d: prev14 > 0 ? ((last - prev14) / prev14) * 100 : 0,
+              chg30d: prev30 > 0 ? ((last - prev30) / prev30) * 100 : 0,
+              chg90d: first > 0 ? ((last - first) / first) * 100 : 0,
+              high90: high90,
+              low90: low90,
+              pos90: Math.round(pos90 * 10) / 10,
+              dd90: Math.round(dd90 * 10) / 10,
+              closes: sampled
+            };
+          } catch (e) {}
+        }));
+        applyLivePricesToState_();
+        if (ST.demoMode) {
+          document.getElementById('hdrUpdated').textContent = '🧪 معاينة حية • أسعار Binance محدّثة (' + Object.keys(ST.market).length + ' عملة)';
+        }
+      } catch (e) {}
+
+      ST.marketLoading = false;
+      renderAll_();
+    }
+
+    function getCoinPrice_(sym) {
+      const u = String(sym || '').toUpperCase();
+      if (u === 'USDT' || u === 'USDC') return 1;
+      if (ST.market[u] && ST.market[u].last > 0) return ST.market[u].last;
+      const a = ((ST.data && ST.data.assets) || []).find(function(x) { return x.asset === u; });
+      return a ? (a.livePrice || a.avgEntry || 0) : 0;
+    }
+
+    function getCoinRating_(sym) {
+      const u = String(sym || '').toUpperCase();
+      const a = ((ST.data && ST.data.assets) || []).find(function(x) { return x.asset === u; });
+      if (a && a.rating) return a.rating;
+      const w = ((ST.data && ST.data.watchlist) || []).find(function(x) { return x.asset === u; });
+      if (w && w.rating) return w.rating;
+      const defaults = { BTC: 10, ETH: 9.5, SOL: 8.5, LINK: 8.5, SUI: 8, INJ: 8, RENDER: 8, FET: 8, AVAX: 8, OP: 7.5, ARB: 7.5, STX: 7.5, NEAR: 7.5, TIA: 7.5, SEI: 7.5, APT: 7.5, HBAR: 7.5 };
+      return defaults[u] || 6;
+    }
+
+    function getCoinTier_(sym) {
+      const u = String(sym || '').toUpperCase();
+      const a = ((ST.data && ST.data.assets) || []).find(function(x) { return x.asset === u; });
+      if (a && a.tier) return a.tier;
+      if (u === 'USDT' || u === 'USDC') return 'CASH';
+      if (['BTC', 'ETH', 'SOL', 'BNB', 'LINK', 'AVAX', 'LTC', 'XRP', 'ADA', 'BCH'].indexOf(u) !== -1) return 'LARGE';
+      if (['OP', 'ARB', 'SUI', 'INJ', 'RENDER', 'FET', 'NEAR', 'STX', 'TIA', 'SEI', 'APT', 'HBAR', 'DOT', 'ATOM', 'UNI'].indexOf(u) !== -1) return 'MID';
+      return 'LOW';
+    }
+
+    // حساب نسبة 90 يوم متقاطعة A/B بدقة
+    function calcCrossRatioStats_(symA, symB) {
+      const mA = ST.market[symA];
+      const mB = ST.market[symB];
+      const pA = getCoinPrice_(symA);
+      const pB = getCoinPrice_(symB);
+      if (!pA || !pB) return null;
+      const curRatio = pA / pB;
+
+      let pct90 = 50;
+      let minR = curRatio * 0.8;
+      let maxR = curRatio * 1.2;
+      let medR = curRatio;
+      let chg14Diff = 0;
+
+      if (mA && mB && Array.isArray(mA.closes) && Array.isArray(mB.closes)) {
+        const len = Math.min(mA.closes.length, mB.closes.length);
+        const ratios = [];
+        for (let i = 0; i < len; i++) {
+          const cA = mA.closes[mA.closes.length - len + i];
+          const cB = mB.closes[mB.closes.length - len + i];
+          if (cA > 0 && cB > 0) ratios.push(cA / cB);
+        }
+        if (ratios.length >= 4) {
+          minR = Math.min.apply(null, ratios);
+          maxR = Math.max.apply(null, ratios);
+          const sorted = ratios.slice().sort(function(a, b) { return a - b; });
+          medR = sorted[Math.floor(sorted.length / 2)];
+          pct90 = (maxR > minR) ? ((curRatio - minR) / (maxR - minR)) * 100 : 50;
+        }
+        chg14Diff = (mB.chg14d || 0) - (mA.chg14d || 0); // موجب يعني B طلعت أكتر من A مؤخراً
+      }
+
+      // إذا عادت النسبة من مستواها الحالي إلى القاع أو المتوسط بعد التبديل لـ B، كم % عملات إضافية تكسب؟
+      const extraIfToMedian = curRatio > medR && medR > 0 ? ((curRatio / medR) - 1) * 100 : 0;
+      const extraIfToLow = curRatio > minR && minR > 0 ? ((curRatio / minR) - 1) * 100 : 0;
+
+      let verdict = { cls: 'p-amber', cardCls: '', text: '🟡 منطقة متعادلة — راجع VPVR' };
+      if (pct90 >= 70) {
+        verdict = { cls: 'p-green', cardCls: 'golden', text: '🟢 قمة نسبة 90 يوم — تبديل ممتاز لـ ' + symB };
+      } else if (pct90 <= 25) {
+        verdict = { cls: 'p-red', cardCls: 'warn', text: '🔴 قاع نسبة 90 يوم — لا تفرّط في ' + symA + ' الآن' };
+      }
+
+      return {
+        symA: symA,
+        symB: symB,
+        ratio: curRatio,
+        minR: minR,
+        maxR: maxR,
+        medR: medR,
+        pct90: Math.max(0, Math.min(100, Math.round(pct90))),
+        chg14Diff: chg14Diff,
+        extraIfToMedian: extraIfToMedian,
+        extraIfToLow: extraIfToLow,
+        verdict: verdict
+      };
+    }
+
+    function switchTab(t) {
+      ST.tab = t;
+      ['portfolio', 'rotation', 'chains', 'radar', 'targets'].forEach(function(k) {
+        document.getElementById('pane_' + k).classList.toggle('hidden', k !== t);
+        document.getElementById('nav_' + k).classList.toggle('active', k === t);
+      });
+      renderAll_();
+    }
+
+    function getActiveAssets_() {
+      if (!ST.data || !ST.data.assets) return [];
+      return ST.data.assets.filter(function(a) { return a.qty > 0 && a.currentValue > 0.01; })
+        .sort(function(a, b) { return b.currentValue - a.currentValue; });
+    }
+
+    function computeStats_() {
+      const assets = (ST.data && ST.data.assets) || [];
+      const active = getActiveAssets_();
+      const mainCap = Number(ST.data && ST.data.mainCap) || 4545;
+      let totalVal = 0;
+      let activeInvested = 0;
+      let weightedRatingSum = 0;
+      const tiers = { LARGE: 0, MID: 0, LOW: 0, CASH: 0 };
+      const wallets = {};
+
+      active.forEach(function(a) {
+        totalVal += a.currentValue;
+        activeInvested += a.invested;
+        weightedRatingSum += a.currentValue * (a.rating || 6);
+        tiers[a.tier] = (tiers[a.tier] || 0) + a.currentValue;
+        const w = a.wallet || 'Binance';
+        wallets[w] = (wallets[w] || 0) + a.currentValue;
+      });
+
+      const totalPlUsd = totalVal - mainCap;
+      const totalPlPct = mainCap > 0 ? (totalPlUsd / mainCap) * 100 : 0;
+      const unrealizedPl = totalVal - activeInvested;
+      const realizedPl = totalPlUsd - unrealizedPl;
+      const breakevenPct = totalVal > 0 && totalVal < mainCap ? ((mainCap - totalVal) / totalVal) * 100 : 0;
+      const avgQuality = totalVal > 0 ? (weightedRatingSum / totalVal) : 0;
+      const topWeight = (active.length && totalVal > 0) ? (active[0].currentValue / totalVal) * 100 : 0;
+
+      return {
+        assets: assets, active: active, mainCap: mainCap, totalVal: totalVal,
+        activeInvested: activeInvested, totalPlUsd: totalPlUsd, totalPlPct: totalPlPct,
+        unrealizedPl: unrealizedPl, realizedPl: realizedPl, breakevenPct: breakevenPct,
+        avgQuality: avgQuality, topWeight: topWeight, tiers: tiers, wallets: wallets
+      };
+    }
+
+    function renderAll_() {
+      if (!ST.data) return;
+      if (ST.tab === 'portfolio') renderPortfolio_();
+      else if (ST.tab === 'rotation') renderRotation_();
+      else if (ST.tab === 'chains') renderChains_();
+      else if (ST.tab === 'radar') renderRadar_();
+      else if (ST.tab === 'targets') renderTargets_();
+    }
+
+    // =====================================================================
+    // TAB 1: المحفظة (Portfolio Command)
+    // =====================================================================
+    function renderPortfolio_() {
+      const s = computeStats_();
+      let h = '<div class="card card-gold">';
+      h += '<div style="text-align:center;font-size:11px;color:var(--gold-soft);font-weight:800;">صافي قيمة المحفظة الحالية (Spot Only)</div>';
+      h += '<div class="hero-val">$' + fmtNum_(s.totalVal, 2) + '</div>';
+      h += '<div class="hero-sub-row">';
+      h += '<span class="pill ' + (s.totalPlUsd >= 0 ? 'p-green' : 'p-red') + '">' + (s.totalPlUsd >= 0 ? '+' : '') + '$' + fmtNum_(s.totalPlUsd, 2) + ' (' + fmtNum_(s.totalPlPct, 1) + '%)</span>';
+      h += s.breakevenPct > 0
+        ? ('<span class="pill p-amber">Break-even: +' + fmtNum_(s.breakevenPct, 1) + '%</span>')
+        : '<span class="pill p-green">🎉 فوق التعادل</span>';
+      h += '<span class="pill p-gold">⭐ الجودة: ' + fmtNum_(s.avgQuality, 2) + '/10</span>';
+      if (s.topWeight >= 50 && s.active[0]) {
+        h += '<span class="pill p-red">⚠️ تركّز ' + esc_(s.active[0].asset) + ': ' + fmtNum_(s.topWeight, 0) + '%</span>';
+      }
+      h += '</div>';
+
+      h += '<div class="kpi-grid">';
+      h += '<div class="kpi-tile"><div class="kpi-v">$' + fmtNum_(s.mainCap, 0) + '</div><div class="kpi-l">رأس المال الأساسي</div></div>';
+      h += '<div class="kpi-tile"><div class="kpi-v" style="color:' + (s.unrealizedPl >= 0 ? '#6ee7b7' : '#fca5a5') + ';">' + (s.unrealizedPl >= 0 ? '+' : '') + '$' + fmtNum_(s.unrealizedPl, 2) + '</div><div class="kpi-l">ربح/خسارة عائمة</div></div>';
+      h += '<div class="kpi-tile"><div class="kpi-v" style="color:' + (s.realizedPl >= 0 ? '#6ee7b7' : '#fca5a5') + ';">' + (s.realizedPl >= 0 ? '+' : '') + '$' + fmtNum_(s.realizedPl, 2) + '</div><div class="kpi-l">ربح/خسارة مقفولة</div></div>';
+      h += '<div class="kpi-tile"><div class="kpi-v">' + s.active.length + ' عملة</div><div class="kpi-l">الأصول النشطة</div></div>';
+      h += '</div></div>';
+
+      // توزيع المحافظ
+      const wKeys = Object.keys(s.wallets);
+      if (wKeys.length && s.totalVal > 0) {
+        const coldVal = s.wallets['Tangem'] || 0;
+        const coldPct = (coldVal / s.totalVal) * 100;
+        h += '<div class="card" style="padding:11px 13px;">';
+        h += '<div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:800;margin-bottom:6px;"><span>🔐 خريطة المحافظ والمنصات</span><span style="color:var(--blue);">Cold (Tangem): ' + fmtNum_(coldPct, 1) + '%</span></div>';
+        h += '<div style="display:flex;flex-wrap:wrap;gap:5px;">';
+        wKeys.sort(function(a, b) { return s.wallets[b] - s.wallets[a]; }).forEach(function(wk) {
+          h += '<span class="pill ' + (wk === 'Tangem' ? 'p-blue' : 'p-gold') + '">' + esc_(wk) + ': $' + fmtNum_(s.wallets[wk], 0) + ' (' + fmtNum_((s.wallets[wk] / s.totalVal) * 100, 1) + '%)</span>';
+        });
+        h += '</div></div>';
+      }
+
+      h += '<div class="chips">';
+      ['ALL', 'LARGE', 'MID', 'LOW', 'CASH'].forEach(function(tf) {
+        h += '<button class="chip ' + (ST.tierFilter === tf ? 'active' : '') + '" onclick="ST.tierFilter=\'' + tf + '\';renderPortfolio_();">' + (tf === 'ALL' ? 'الكل' : tf) + '</button>';
+      });
+      h += '<button class="chip ' + (ST.showZero ? 'active' : '') + '" onclick="ST.showZero=!ST.showZero;renderPortfolio_();">' + (ST.showZero ? '✅ إخفاء 0' : '👁️ عرض الصفرية') + '</button>';
+      h += '</div>';
+
+      const list = (ST.showZero ? s.assets : s.active).filter(function(a) {
+        return ST.tierFilter === 'ALL' || a.tier === ST.tierFilter;
+      });
+
+      h += '<div class="sec-title"><span>💎 العملات (' + list.length + ')</span><span style="font-size:10.5px;color:var(--muted);">اضغط للتبديل / TradingView / التنبيهات</span></div>';
+      list.forEach(function(a) {
+        const plUsd = a.currentValue - a.invested;
+        const plPct = a.avgEntry > 0 && a.livePrice > 0 ? ((a.livePrice - a.avgEntry) / a.avgEntry) * 100 : 0;
+        const weight = s.totalVal > 0 ? (a.currentValue / s.totalVal) * 100 : 0;
+        const mkt = ST.market[a.asset];
+        const c24 = mkt ? mkt.chg24h : null;
+        h += '<div class="asset-row" onclick="openAssetModal(\'' + esc_(a.asset) + '\')">';
+        h += '<div>';
+        h += '<div class="asset-sym">' + esc_(a.asset) + ' <span class="pill p-gold" style="font-size:9px;padding:1px 6px;">' + esc_(a.tier) + '</span>';
+        if (c24 !== null) h += ' <span class="pill ' + (c24 >= 0 ? 'p-green' : 'p-red') + '" style="font-size:9px;padding:1px 5px;">24h ' + (c24 >= 0 ? '+' : '') + fmtNum_(c24, 1) + '%</span>';
+        h += ' <span style="font-size:10px;color:var(--muted);">⭐' + a.rating + ' • ' + esc_(a.wallet) + '</span></div>';
+        h += '<div class="asset-meta">Qty: ' + fmtQty_(a.qty) + ' | Avg: $' + fmtPrice_(a.avgEntry) + ' | Live: $' + fmtPrice_(a.livePrice) + '</div>';
+        if (mkt && mkt.high90 > 0) {
+          h += '<div style="font-size:10px;color:var(--muted);margin-top:2px;">نطاق 90 يوم: ' + mkt.pos90 + '% • تراجع من القمة: <span style="color:#fcd34d;">' + mkt.dd90 + '%</span></div>';
+        }
+        h += '</div>';
+        h += '<div class="asset-right">';
+        h += '<div class="asset-usd">$' + fmtNum_(a.currentValue, 2) + '</div>';
+        h += '<div style="font-size:11px;font-weight:800;color:' + (plPct >= 0 ? '#6ee7b7' : '#fca5a5') + ';">' + (plPct >= 0 ? '+' : '') + fmtNum_(plPct, 1) + '% (' + (plUsd >= 0 ? '+' : '') + '$' + fmtNum_(plUsd, 1) + ')</div>';
+        h += '<div style="font-size:10px;color:var(--muted);">' + fmtNum_(weight, 1) + '% وزن</div>';
+        h += '</div></div>';
+      });
+
+      document.getElementById('pane_portfolio').innerHTML = h;
+    }
+
+    // =====================================================================
+    // TAB 2: رادار النسب المتقاطعة (A/B) + حارس ما قبل التبديل (Pre-Swap Guard)
+    // =====================================================================
+    function renderRotation_() {
+      const s = computeStats_();
+      const activeCoins = s.active.filter(function(a) { return a.tier !== 'CASH'; });
+      const universe = getAllUniverseSymbols_();
+
+      // 1) حارس ما قبل التبديل (Pre-Swap Edge Guard)
+      const fromObj = activeCoins.find(function(a) { return a.asset === ST.guardFrom; }) || activeCoins[0];
+      let h = '';
+      if (fromObj) {
+        const toOptions = universe.filter(function(u) { return u !== fromObj.asset; });
+        if (toOptions.indexOf(ST.guardTo) === -1 && toOptions.length) ST.guardTo = toOptions[0];
+        const ratioInfo = calcCrossRatioStats_(fromObj.asset, ST.guardTo);
+        const swapUsd = fromObj.currentValue * (ST.guardPct / 100);
+        const lockUsd = swapUsd * (ST.guardLockPct / 100);
+        const netToUsd = Math.max(0, swapUsd - lockUsd);
+        const pFrom = getCoinPrice_(fromObj.asset);
+        const pTo = getCoinPrice_(ST.guardTo);
+        const swapQtyFrom = pFrom > 0 ? (swapUsd / pFrom) : 0;
+        const estQtyTo = pTo > 0 ? (netToUsd / pTo) : 0;
+        const qDelta = getCoinRating_(ST.guardTo) - getCoinRating_(fromObj.asset);
+        const fromTier = getCoinTier_(fromObj.asset);
+        const toTier = getCoinTier_(ST.guardTo);
+
+        h += '<div class="card card-gold">';
+        h += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">';
+        h += '<span style="font-size:14px;font-weight:900;color:var(--gold-soft);">🛡️ حارس ما قبل التبديل (Pre-Swap Edge Guard)</span>';
+        h += '<a class="btn btn-outline btn-xs" href="https://www.tradingview.com/chart/?symbol=' + encodeURIComponent('BINANCE:' + mapBinanceSym_(fromObj.asset) + 'USDT/BINANCE:' + mapBinanceSym_(ST.guardTo) + 'USDT') + '" target="_blank">📈 شارت A/B</a>';
+        h += '</div>';
+
+        h += '<div class="grid-2 field">';
+        h += '<div><label>تبيع من (Source A)</label><select onchange="ST.guardFrom=this.value;renderRotation_();">';
+        activeCoins.forEach(function(a) { h += '<option value="' + esc_(a.asset) + '" ' + (a.asset === fromObj.asset ? 'selected' : '') + '>' + esc_(a.asset) + ' ($' + fmtNum_(a.currentValue, 0) + ')</option>'; });
+        h += '</select></div>';
+        h += '<div><label>تبدّل إلى (Target B)</label><select onchange="ST.guardTo=this.value;renderRotation_();">';
+        toOptions.forEach(function(u) { h += '<option value="' + esc_(u) + '" ' + (u === ST.guardTo ? 'selected' : '') + '>' + esc_(u) + ' (⭐' + getCoinRating_(u) + ' • ' + getCoinTier_(u) + ')</option>'; });
+        h += '</select></div></div>';
+
+        h += '<div class="grid-2 field">';
+        h += '<div><label>نسبة التبديل: <b style="color:var(--gold-soft);">' + ST.guardPct + '%</b> ($' + fmtNum_(swapUsd, 0) + ')</label><input type="range" min="10" max="100" step="5" value="' + ST.guardPct + '" style="width:100%;accent-color:var(--gold);" oninput="ST.guardPct=Number(this.value);renderRotation_();" /></div>';
+        h += '<div><label>قفل أمان في USDT: <b style="color:#6ee7b7;">' + ST.guardLockPct + '%</b> ($' + fmtNum_(lockUsd, 0) + ')</label><input type="range" min="0" max="50" step="5" value="' + ST.guardLockPct + '" style="width:100%;accent-color:#10b981;" oninput="ST.guardLockPct=Number(this.value);renderRotation_();" /></div>';
+        h += '</div>';
+
+        if (ratioInfo) {
+          h += '<div class="gauge-wrap">';
+          h += '<div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;margin-bottom:4px;">';
+          h += '<span>نسبة <b>' + esc_(fromObj.asset) + '/' + esc_(ST.guardTo) + '</b> = <span style="direction:ltr;display:inline-block;">' + fmtRatio_(ratioInfo.ratio) + '</span></span>';
+          h += '<span class="pill ' + ratioInfo.verdict.cls + '">' + ratioInfo.pct90 + '% من نطاق 90 يوم</span></div>';
+          h += '<div class="gauge-track ratio-mode"><div class="gauge-dot" style="left:' + ratioInfo.pct90 + '%;"></div></div>';
+          h += '<div class="gauge-labels"><span>قاع 90ي: ' + fmtRatio_(ratioInfo.minR) + '</span><span>متوسط: ' + fmtRatio_(ratioInfo.medR) + '</span><span>قمة 90ي: ' + fmtRatio_(ratioInfo.maxR) + '</span></div>';
+          h += '</div>';
+
+          // فحص الـ Anti-FOMO + فرق الجودة + أثر التوازن
+          h += '<div style="display:flex;flex-wrap:wrap;gap:5px;margin:9px 0;">';
+          h += '<span class="pill ' + ratioInfo.verdict.cls + '">' + ratioInfo.verdict.text + '</span>';
+          if (ratioInfo.chg14Diff > 18) {
+            h += '<span class="pill p-red">🚨 تحذير FOMO: ' + esc_(ST.guardTo) + ' سبقت ' + esc_(fromObj.asset) + ' بـ +' + fmtNum_(ratioInfo.chg14Diff, 1) + '% آخر 14 يوم!</span>';
+          }
+          h += '<span class="pill ' + (qDelta >= 0 ? 'p-green' : 'p-amber') + '">فرق الجودة: ' + (qDelta >= 0 ? '+' : '') + fmtNum_(qDelta, 1) + '</span>';
+          h += '<span class="pill p-blue">' + fromTier + ' → ' + toTier + '</span>';
+          h += '</div>';
+
+          h += '<div class="kpi-tile" style="text-align:right;font-size:11.5px;line-height:1.7;margin-bottom:9px;">';
+          h += '• تبيع: <b>' + fmtQty_(swapQtyFrom) + ' ' + esc_(fromObj.asset) + '</b> ← تستلم: <b style="color:#6ee7b7;">' + fmtQty_(estQtyTo) + ' ' + esc_(ST.guardTo) + '</b>' + (lockUsd > 0 ? (' + قفل <b style="color:#fcd34d;">$' + fmtNum_(lockUsd, 0) + ' USDT</b>') : '') + '<br>';
+          if (ratioInfo.extraIfToMedian > 1) {
+            h += '• لو النسبة رجعت لمتوسط 90 يوم فقط، بتربح <b style="color:#6ee7b7;">+' + fmtNum_(ratioInfo.extraIfToMedian, 1) + '% عملات مجانية</b> فوق لو فضلت في ' + esc_(fromObj.asset) + '!';
+          } else {
+            h += '• حد التعادل للتبديل بعد العمولات: لازم <b>' + esc_(ST.guardTo) + '</b> تتفوق على <b>' + esc_(fromObj.asset) + '</b> بأكثر من <b>+0.25%</b>.';
+          }
+          h += '</div>';
+        }
+
+        h += '<div class="grid-2">';
+        h += '<button class="btn btn-gold btn-sm" onclick="openPrefilledSwapModal_(\'' + esc_(fromObj.asset) + '\',\'' + esc_(ST.guardTo) + '\',' + swapQtyFrom.toFixed(4) + ',' + estQtyTo.toFixed(6) + ',' + lockUsd.toFixed(2) + ')">⚡ تنفيذ هذا التبديل الآن</button>';
+        h += '<button class="btn btn-outline btn-sm" onclick="openRatioAlertModal(\'' + esc_(fromObj.asset) + '\',\'' + esc_(ST.guardTo) + '\')">🔔 ضبط تنبيه للنسبة</button>';
+        h += '</div></div>';
+      }
+
+      // 2) رادار النسب المتقاطعة التلقائي (مقارنة عملتك مع كل العملات المرشحة)
+      h += '<div class="sec-title"><span>🔄 رادار النسب المتقاطعة (90 يوم)</span><span style="font-size:10.5px;color:var(--muted);">مرتّب بأفضل فرصة تبديل</span></div>';
+      h += '<div class="chips">';
+      activeCoins.slice(0, 8).forEach(function(a) {
+        h += '<button class="chip ' + (ST.rotSource === a.asset ? 'active' : '') + '" onclick="ST.rotSource=\'' + esc_(a.asset) + '\';renderRotation_();">' + esc_(a.asset) + ' / الكل</button>';
+      });
+      h += '</div>';
+
+      const pairs = [];
+      universe.forEach(function(target) {
+        if (target === ST.rotSource) return;
+        const rStat = calcCrossRatioStats_(ST.rotSource, target);
+        if (rStat) {
+          rStat.targetRating = getCoinRating_(target);
+          rStat.targetTier = getCoinTier_(target);
+          pairs.push(rStat);
+        }
+      });
+      pairs.sort(function(a, b) { return b.pct90 - a.pct90; });
+
+      if (!pairs.length) {
+        h += '<div class="card" style="text-align:center;color:var(--muted);font-size:12px;">⏳ جاري تحميل بيانات 90 يوم من Binance لحساب النسب المتقاطعة...</div>';
+      } else {
+        pairs.slice(0, 14).forEach(function(pr) {
+          const tvUrl = 'https://www.tradingview.com/chart/?symbol=' + encodeURIComponent('BINANCE:' + mapBinanceSym_(pr.symA) + 'USDT/BINANCE:' + mapBinanceSym_(pr.symB) + 'USDT');
+          h += '<div class="ratio-card ' + pr.verdict.cardCls + '">';
+          h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">';
+          h += '<div style="font-size:14px;font-weight:900;direction:ltr;">' + esc_(pr.symA) + ' / ' + esc_(pr.symB) + ' <span class="pill p-gold" style="font-size:9px;padding:1px 5px;">⭐' + pr.targetRating + ' ' + pr.targetTier + '</span></div>';
+          h += '<span class="pill ' + pr.verdict.cls + '">' + pr.pct90 + '%</span></div>';
+          h += '<div class="gauge-track ratio-mode"><div class="gauge-dot" style="left:' + pr.pct90 + '%;"></div></div>';
+          h += '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:7px;gap:6px;flex-wrap:wrap;">';
+          h += '<span style="font-size:11px;color:var(--muted);direction:ltr;">Ratio: <b style="color:#fff;">' + fmtRatio_(pr.ratio) + '</b>' + (pr.extraIfToMedian > 1 ? (' • <b style="color:#6ee7b7;">+' + fmtNum_(pr.extraIfToMedian, 1) + '% للمتوسط</b>') : '') + '</span>';
+          h += '<div style="display:flex;gap:5px;">';
+          h += '<a class="btn btn-outline btn-xs" href="' + tvUrl + '" target="_blank">📈 TV</a>';
+          h += '<button class="btn btn-gold btn-xs" onclick="ST.guardFrom=\'' + esc_(pr.symA) + '\';ST.guardTo=\'' + esc_(pr.symB) + '\';window.scrollTo({top:0,behavior:\'smooth\'});renderRotation_();">🛡️ فحص</button>';
+          h += '</div></div></div>';
+        });
+      }
+
+      // 3) منبّهات النسب المسجّلة
+      const rAlerts = (ST.data && ST.data.ratioAlerts) || [];
+      h += '<div class="sec-title"><span>🔔 منبّهات النسب المتقاطعة (' + rAlerts.length + ')</span><button class="btn btn-gold btn-xs" onclick="openRatioAlertModal(\'' + esc_(ST.rotSource) + '\',\'ETH\')">+ تنبيه نسبة</button></div>';
+      if (!rAlerts.length) {
+        h += '<div class="card" style="text-align:center;font-size:12px;color:var(--muted);">أضف تنبيه نسبة (مثلاً OP/ETH &gt;= 0.000045) وهيوصلك إيميل أوتوماتيك أول ما النسبة تلمس هدفك!</div>';
+      } else {
+        rAlerts.forEach(function(ra) {
+          const curR = getCoinPrice_(ra.quoteAsset) > 0 ? (getCoinPrice_(ra.baseAsset) / getCoinPrice_(ra.quoteAsset)) : 0;
+          h += '<div class="card" style="padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;">';
+          h += '<div><div style="font-size:13.5px;font-weight:900;direction:ltr;text-align:right;">' + esc_(ra.baseAsset) + '/' + esc_(ra.quoteAsset) + ' ' + esc_(ra.condition) + ' ' + fmtRatio_(ra.targetRatio) + (ra.triggered ? ' <span class="pill p-green">✅ تحقق</span>' : '') + '</div>';
+          h += '<div style="font-size:11px;color:var(--muted);">الحالي: ' + fmtRatio_(curR) + (ra.note ? (' • ' + esc_(ra.note)) : '') + '</div></div>';
+          h += '<button class="btn btn-red btn-xs" onclick="onDeleteRatioAlert(\'' + esc_(ra.id) + '\')">🗑️</button>';
+          h += '</div>';
+        });
+      }
+
+      document.getElementById('pane_rotation').innerHTML = h;
+    }
+
+    // =====================================================================
+    // TAB 3: سلاسل التبديل (Chains) + محرك الحقيقة (HODL vs Rotation) + مخطط الإكسات المركّبة
+    // =====================================================================
+    function renderChains_() {
+      const s = computeStats_();
+      const chains = (ST.data && ST.data.chains) || [];
+      const ledger = (ST.data && ST.data.ledger) || [];
+
+      // 1) سلاسل التبديل النشطة (Rotation DNA)
+      let h = '<div class="sec-title" style="margin-top:2px;"><span>🧬 سلاسل التبديل المركّبة (Rotation Chains)</span><button class="btn btn-gold btn-xs" onclick="openNewChainModal()">+ سلسلة جديدة</button></div>';
+      if (!chains.length) {
+        h += '<div class="card" style="text-align:center;font-size:12px;color:var(--muted);">أنشئ أول سلسلة تبديل عشان تتابع رحلة تضاعف رأس مالك عبر كل عملة بتنتقل لها!</div>';
+      } else {
+        chains.forEach(function(ch) {
+          const curP = getCoinPrice_(ch.currentAsset);
+          const curVal = (ch.currentQty * curP) + (ch.lockedProfitUsd || 0);
+          const mult = ch.startUsd > 0 ? (curVal / ch.startUsd) : 1;
+          h += '<div class="card card-gold">';
+          h += '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px;">';
+          h += '<div><div style="font-size:14px;font-weight:900;color:var(--gold-soft);">' + esc_(ch.name) + '</div>';
+          h += '<div style="font-size:11px;color:var(--muted);">بدأت بـ $' + fmtNum_(ch.startUsd, 0) + ' • ' + ch.hopsCount + ' محطة • قفل أمان: <b style="color:#6ee7b7;">$' + fmtNum_(ch.lockedProfitUsd, 0) + '</b></div></div>';
+          h += '<span class="pill ' + (mult >= 1 ? 'p-green' : 'p-red') + '" style="font-size:13px;">' + fmtNum_(mult, 2) + 'x</span></div>';
+
+          h += '<div class="chain-flow">';
+          (ch.history || []).forEach(function(step, idx) {
+            const isLast = idx === ch.history.length - 1;
+            if (idx > 0) h += '<span class="chain-arrow">→</span>';
+            h += '<div class="chain-node ' + (isLast ? 'current' : '') + '">';
+            h += '<div style="font-size:12.5px;font-weight:900;color:#fff;">' + esc_(step.asset) + '</div>';
+            h += '<div style="font-size:10px;color:var(--gold-soft);">$' + fmtNum_(isLast ? (ch.currentQty * curP) : step.usd, 0) + '</div>';
+            h += '<div style="font-size:9px;color:var(--muted);">Hop ' + (step.hop || (idx + 1)) + '</div>';
+            h += '</div>';
+          });
+          h += '</div>';
+
+          h += '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">';
+          h += '<span style="font-size:11.5px;font-weight:800;">القيمة الآن: <b style="color:#fff;">$' + fmtNum_(curVal, 2) + '</b></span>';
+          h += '<button class="btn btn-gold btn-xs" onclick="openTradeModal(\'SWAP\',\'' + esc_(ch.currentAsset) + '\',\'' + esc_(ch.id) + '\')">⇄ نقلة جديدة في السلسلة</button>';
+          h += '</div></div>';
+        });
+      }
+
+      // 2) محرك الحقيقة الصادمة: لو كنت سبتها؟ (HODL vs. Rotation Truth)
+      const swaps = ledger.filter(function(tr) { return tr.type === 'SWAP' && tr.toAsset && tr.toQty > 0; });
+      let totalAlphaUsd = 0;
+      let wins = 0;
+      const swapAudits = swaps.map(function(sw) {
+        const nowFromVal = sw.qty * getCoinPrice_(sw.asset);
+        const nowToVal = sw.toQty * getCoinPrice_(sw.toAsset);
+        const alphaUsd = nowToVal - nowFromVal;
+        const alphaPct = nowFromVal > 0 ? (alphaUsd / nowFromVal) * 100 : 0;
+        totalAlphaUsd += alphaUsd;
+        if (alphaUsd >= 0) wins++;
+        return { sw: sw, nowFromVal: nowFromVal, nowToVal: nowToVal, alphaUsd: alphaUsd, alphaPct: alphaPct };
+      });
+
+      h += '<div class="sec-title"><span>⏳ محرك الحقيقة: لو كنت سبتها؟ (HODL vs. Swap)</span></div>';
+      h += '<div class="card card-blue">';
+      if (!swapAudits.length) {
+        h += '<div style="font-size:12px;color:var(--muted);text-align:center;">أول ما تسجل أي عملية تبديل (SWAP)، المحرك هيقارنلك لحظياً قيمة عملتك الجديدة بقيمة العملة اللي سبتها ويحسبلك صافي مكسبك من التبديل!</div>';
+      } else {
+        const winRate = Math.round((wins / swapAudits.length) * 100);
+        h += '<div class="kpi-grid" style="margin-top:0;margin-bottom:10px;">';
+        h += '<div class="kpi-tile"><div class="kpi-v" style="color:' + (totalAlphaUsd >= 0 ? '#6ee7b7' : '#fca5a5') + ';">' + (totalAlphaUsd >= 0 ? '+' : '') + '$' + fmtNum_(totalAlphaUsd, 2) + '</div><div class="kpi-l">صافي أرباح قرارات التبديل (Alpha)</div></div>';
+        h += '<div class="kpi-tile"><div class="kpi-v" style="color:var(--gold-soft);">' + winRate + '% (' + wins + '/' + swapAudits.length + ')</div><div class="kpi-l">نسبة نجاح تبديلاتك</div></div>';
+        h += '</div>';
+        swapAudits.slice(0, 6).forEach(function(au) {
+          h += '<div style="background:rgba(0,0,0,0.28);border:1px solid var(--border);border-radius:11px;padding:9px 10px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;">';
+          h += '<div><div style="font-size:12.5px;font-weight:900;direction:ltr;text-align:right;">' + esc_(au.sw.asset) + ' → ' + esc_(au.sw.toAsset) + '</div>';
+          h += '<div style="font-size:10.5px;color:var(--muted);">لو سبت ' + esc_(au.sw.asset) + ': $' + fmtNum_(au.nowFromVal, 0) + ' • الآن بـ ' + esc_(au.sw.toAsset) + ': $' + fmtNum_(au.nowToVal, 0) + '</div></div>';
+          h += '<span class="pill ' + (au.alphaUsd >= 0 ? 'p-green' : 'p-red') + '">' + (au.alphaUsd >= 0 ? '🏆 +' : '⚠️ ') + '$' + fmtNum_(au.alphaUsd, 0) + ' (' + fmtNum_(au.alphaPct, 1) + '%)</span>';
+          h += '</div>';
+        });
+      }
+      h += '</div>';
+
+      // 3) مخطط الإكسات المركّبة (Multi-Hop Compounding X-Planner)
+      const startCap = ST.planStartUsd > 0 ? ST.planStartUsd : Math.round(s.totalVal || 2715);
+      let curWorking = startCap;
+      let totalLocked = 0;
+      const hopResults = ST.planHops.map(function(hp, idx) {
+        const mult = 1 + (hp.gainPct / 100);
+        const afterVal = curWorking * mult;
+        const profit = Math.max(0, afterVal - curWorking);
+        const lockedThisHop = profit * (ST.planLockPct / 100);
+        totalLocked += lockedThisHop;
+        const nextWorking = afterVal - lockedThisHop;
+        const rowRes = { idx: idx, coin: hp.coin, gainPct: hp.gainPct, before: curWorking, after: afterVal, locked: lockedThisHop, cumLocked: totalLocked, totalWealth: nextWorking + totalLocked };
+        curWorking = nextWorking;
+        return rowRes;
+      });
+      const finalWealth = curWorking + totalLocked;
+      const totalX = startCap > 0 ? (finalWealth / startCap) : 1;
+
+      h += '<div class="sec-title"><span>🚀 مخطط الإكسات المركّبة (بديل انتظار 10x في عملة واحدة)</span></div>';
+      h += '<div class="card">';
+      h += '<div class="grid-2 field">';
+      h += '<div><label>رأس المال البادئ ($)</label><input class="input" type="number" value="' + startCap + '" onchange="ST.planStartUsd=Number(this.value)||0;renderChains_();" /></div>';
+      h += '<div><label>نسبة قفل الأرباح في كل نقلة (' + ST.planLockPct + '%)</label><input type="range" min="0" max="40" step="5" value="' + ST.planLockPct + '" style="width:100%;margin-top:10px;accent-color:#10b981;" oninput="ST.planLockPct=Number(this.value);renderChains_();" /></div>';
+      h += '</div>';
+
+      h += '<div class="kpi-grid" style="margin-top:0;margin-bottom:10px;">';
+      h += '<div class="kpi-tile"><div class="kpi-v" style="color:var(--gold-soft);font-size:19px;">$' + fmtNum_(finalWealth, 0) + ' (' + fmtNum_(totalX, 2) + 'x)</div><div class="kpi-l">إجمالي الثروة بعد ' + ST.planHops.length + ' نقلات</div></div>';
+      h += '<div class="kpi-tile"><div class="kpi-v" style="color:#6ee7b7;font-size:19px;">$' + fmtNum_(totalLocked, 0) + '</div><div class="kpi-l">الأرضية المحمية (كاش / BTC)</div></div>';
+      h += '</div>';
+
+      hopResults.forEach(function(hr) {
+        h += '<div class="hop-row">';
+        h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;">';
+        h += '<span style="font-size:12px;font-weight:900;">النقلة ' + (hr.idx + 1) + ': <input style="width:62px;background:#090b10;color:#f3dc98;border:1px solid var(--border);border-radius:7px;padding:2px 6px;font-weight:900;text-align:center;direction:ltr;" value="' + esc_(hr.coin) + '" onchange="ST.planHops[' + hr.idx + '].coin=this.value.toUpperCase();renderChains_();" /></span>';
+        h += '<span class="pill p-green">+' + hr.gainPct + '% → $' + fmtNum_(hr.totalWealth, 0) + '</span>';
+        h += '</div>';
+        h += '<input type="range" min="20" max="200" step="5" value="' + hr.gainPct + '" style="width:100%;accent-color:var(--gold);" oninput="ST.planHops[' + hr.idx + '].gainPct=Number(this.value);renderChains_();" />';
+        h += '<div style="font-size:10.5px;color:var(--muted);display:flex;justify-content:space-between;"><span>ربح النقلة: +$' + fmtNum_(hr.after - hr.before, 0) + '</span><span>محمي في الخزنة: <b style="color:#6ee7b7;">+$' + fmtNum_(hr.locked, 0) + '</b></span></div>';
+        h += '</div>';
+      });
+      h += '</div>';
+
+      document.getElementById('pane_chains').innerHTML = h;
+    }
+
+    // =====================================================================
+    // TAB 4: رادار المتأخرات (Laggard Hunter) + بوصلة إعادة التوازن 50/35/15
+    // =====================================================================
+    function renderRadar_() {
+      const s = computeStats_();
+      const cfg = (ST.data && ST.data.config) || { targetLarge: 50, targetMid: 35, targetLow: 15, targetCash: 0 };
+
+      // 1) صائد الفرص المتأخرة (High-Rating Laggard Hunter)
+      const universe = getAllUniverseSymbols_();
+      const laggards = [];
+      universe.forEach(function(sym) {
+        const m = ST.market[sym];
+        if (!m || !m.high90) return;
+        const rt = getCoinRating_(sym);
+        if (rt < ST.radarMinRating) return;
+        // درجة فرصة التناوب = تقييم العملة + عمقها داخل نطاق الـ 90 يوم
+        const oppScore = Math.round(((rt * 5) + ((100 - m.pos90) * 0.5)) * 10) / 10;
+        laggards.push({ sym: sym, m: m, rating: rt, tier: getCoinTier_(sym), oppScore: oppScore });
+      });
+      laggards.sort(function(a, b) { return b.oppScore - a.oppScore; });
+
+      let h = '<div class="card card-gold">';
+      h += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">';
+      h += '<span style="font-size:14px;font-weight:900;color:var(--gold-soft);">🔭 رادار العملات القوية المتأخرة (Laggard Hunter)</span>';
+      h += '<span class="pill p-gold">نطاق 90 يوم</span></div>';
+      h += '<div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">يرصد العملات ذات التقييم العالي اللي لسه قريبة من قيعان نطاق 90 يوم عشان تعرف تنقل أرباحك فين بعد ما عملتك تطلع.</div>';
+      h += '<div class="chips" style="margin-bottom:0;">';
+      [6, 7, 7.5, 8].forEach(function(mr) {
+        h += '<button class="chip ' + (ST.radarMinRating === mr ? 'active' : '') + '" onclick="ST.radarMinRating=' + mr + ';renderRadar_();">تقييم ≥ ' + mr + '/10</button>';
+      });
+      h += '</div></div>';
+
+      if (!laggards.length) {
+        h += '<div class="card" style="text-align:center;color:var(--muted);font-size:12px;">⏳ جاري سحب نطاقات الـ 90 يوم من Binance...</div>';
+      } else {
+        laggards.slice(0, 10).forEach(function(lg) {
+          const tvUrl = 'https://www.tradingview.com/chart/?symbol=BINANCE:' + encodeURIComponent(mapBinanceSym_(lg.sym) + 'USDT');
+          h += '<div class="ratio-card ' + (lg.m.pos90 <= 35 ? 'golden' : '') + '">';
+          h += '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">';
+          h += '<div style="font-size:14px;font-weight:900;">' + esc_(lg.sym) + ' <span class="pill p-gold" style="font-size:9px;padding:1px 5px;">⭐' + lg.rating + ' ' + lg.tier + '</span></div>';
+          h += '<span class="pill ' + (lg.m.pos90 <= 35 ? 'p-green' : 'p-amber') + '">موقع 90ي: ' + lg.m.pos90 + '%</span></div>';
+          h += '<div class="gauge-wrap"><div class="gauge-track"><div class="gauge-dot" style="left:' + lg.m.pos90 + '%;"></div></div>';
+          h += '<div class="gauge-labels"><span>قاع: $' + fmtPrice_(lg.m.low90) + '</span><span>الآن: $' + fmtPrice_(lg.m.last) + ' (' + lg.m.dd90 + '%)</span><span>قمة: $' + fmtPrice_(lg.m.high90) + '</span></div></div>';
+          h += '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">';
+          h += '<span style="font-size:10.5px;color:var(--muted);direction:ltr;">7D: ' + fmtNum_(lg.m.chg7d, 1) + '% | 30D: ' + fmtNum_(lg.m.chg30d, 1) + '%</span>';
+          h += '<div style="display:flex;gap:5px;"><a class="btn btn-outline btn-xs" href="' + tvUrl + '" target="_blank">📈 TV</a>';
+          h += '<button class="btn btn-gold btn-xs" onclick="ST.guardTo=\'' + esc_(lg.sym) + '\';switchTab(\'rotation\');">🛡️ تبديل إليها</button></div>';
+          h += '</div></div>';
+        });
+      }
+
+      // 2) بوصلة التوازن 50 / 35 / 15
+      const tRows = [
+        { lbl: 'Large Cap (BTC / ETH / SOL)', cur: s.tiers.LARGE, target: cfg.targetLarge, col: '#38bdf8' },
+        { lbl: 'Mid Cap (OP / ARB / STX...)', cur: s.tiers.MID, target: cfg.targetMid, col: '#d4af37' },
+        { lbl: 'Low Cap (عملات صغيرة)', cur: s.tiers.LOW, target: cfg.targetLow, col: '#f59e0b' },
+        { lbl: 'Cash (USDT / USDC)', cur: s.tiers.CASH, target: cfg.targetCash, col: '#10b981' }
+      ];
+      h += '<div class="sec-title"><span>⚖️ بوصلة إعادة التوازن (' + cfg.targetLarge + '/' + cfg.targetMid + '/' + cfg.targetLow + ')</span><button class="btn btn-outline btn-xs" onclick="openSettingsModal()">تعديل</button></div>';
+      h += '<div class="card">';
+      tRows.forEach(function(r) {
+        const curPct = s.totalVal > 0 ? (r.cur / s.totalVal) * 100 : 0;
+        const diffUsd = ((r.target / 100) * s.totalVal) - r.cur;
+        h += '<div style="margin-bottom:10px;">';
+        h += '<div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:800;"><span>' + r.lbl + '</span><span style="direction:ltr;">' + fmtNum_(curPct, 1) + '% / ' + r.target + '%</span></div>';
+        h += '<div class="bar-track"><div class="bar-fill" style="width:' + Math.min(100, curPct) + '%;background:' + r.col + ';"></div></div>';
+        h += '<div style="font-size:10px;color:var(--muted);margin-top:2px;">الحالي: $' + fmtNum_(r.cur, 0) + ' • ' + (diffUsd > 20 ? ('<b style="color:#6ee7b7;">أضف +$' + fmtNum_(diffUsd, 0) + '</b>') : (diffUsd < -20 ? ('<b style="color:#fca5a5;">خفّف $' + fmtNum_(Math.abs(diffUsd), 0) + '</b>') : '✅ متوازن')) + '</div></div>';
+      });
+      h += '</div>';
+
+      // 3) رادار تنظيف العملات الصغيرة
+      const smalls = s.active.filter(function(a) { return a.currentValue < 100 && a.tier !== 'CASH'; });
+      if (smalls.length >= 2) {
+        const smallSum = smalls.reduce(function(acc, a) { return acc + a.currentValue; }, 0);
+        const smallAvgQ = smalls.reduce(function(acc, a) { return acc + a.currentValue * a.rating; }, 0) / (smallSum || 1);
+        const simNewQ = s.totalVal > 0 ? ((s.avgQuality * s.totalVal - smallSum * smallAvgQ + smallSum * 9.0) / s.totalVal) : s.avgQuality;
+        h += '<div class="card">';
+        h += '<div style="font-size:13px;font-weight:900;color:var(--gold-soft);margin-bottom:5px;">🧹 تنظيف العملات الصغيرة (&lt; $100)</div>';
+        h += '<div style="font-size:11.5px;color:var(--muted);line-height:1.6;margin-bottom:8px;">عندك <b>' + smalls.length + ' عملة صغيرة</b> إجماليهم <b style="color:#fff;">$' + fmtNum_(smallSum, 1) + '</b> (جودة ' + fmtNum_(smallAvgQ, 1) + '/10). تجميعهم في أصل Large (تقييم 9/10) يرفع جودة محفظتك لـ <b style="color:#6ee7b7;">' + fmtNum_(simNewQ, 2) + '/10</b>.</div>';
+        h += '<div style="display:flex;flex-wrap:wrap;gap:5px;">' + smalls.map(function(a) { return '<span class="pill p-amber">' + esc_(a.asset) + ' $' + fmtNum_(a.currentValue, 0) + '</span>'; }).join('') + '</div></div>';
+      }
+
+      document.getElementById('pane_radar').innerHTML = h;
+    }
+
+    // =====================================================================
+    // TAB 5: الأهداف (التعادل العكسي + Free Roll + DCA) + سجل الصفقات (Ledger)
+    // =====================================================================
+    function renderTargets_() {
+      const s = computeStats_();
+      const active = s.active.filter(function(a) { return a.tier !== 'CASH'; });
+
+      let h = '<div class="chips">';
+      h += '<button class="chip ' + (ST.targetsSubTab === 'calculators' ? 'active' : '') + '" onclick="ST.targetsSubTab=\'calculators\';renderTargets_();">🎯 التعادل و Free Roll و DCA</button>';
+      h += '<button class="chip ' + (ST.targetsSubTab === 'ledger' ? 'active' : '') + '" onclick="ST.targetsSubTab=\'ledger\';renderTargets_();">📜 سجل الصفقات (' + ((ST.data && ST.data.ledger) ? ST.data.ledger.length : 0) + ')</button>';
+      h += '</div>';
+
+      if (ST.targetsSubTab === 'ledger') {
+        const list = (ST.data && ST.data.ledger) || [];
+        const sumRealized = list.reduce(function(acc, t) { return acc + (Number(t.realizedPl) || 0); }, 0);
+        h += '<div class="card card-gold" style="display:flex;justify-content:space-between;align-items:center;">';
+        h += '<div><div style="font-size:11.5px;color:var(--muted);font-weight:800;">صافي الربح/الخسارة المسجّل بالسجل</div>';
+        h += '<div style="font-size:20px;font-weight:900;direction:ltr;color:' + (sumRealized >= 0 ? '#6ee7b7' : '#fca5a5') + ';">' + (sumRealized >= 0 ? '+' : '') + '$' + fmtNum_(sumRealized, 2) + '</div></div>';
+        h += '<button class="btn btn-gold btn-sm" onclick="openTradeModal(\'BUY\',\'\')">+ صفقة</button></div>';
+
+        if (!list.length) {
+          h += '<div class="card" style="text-align:center;color:var(--muted);font-size:12px;">لا توجد صفقات مسجلة بعد.</div>';
+        } else {
+          list.forEach(function(tr) {
+            const badge = tr.type === 'BUY' ? 'p-green' : (tr.type === 'SELL' ? 'p-red' : 'p-blue');
+            const title = tr.type === 'SWAP' && tr.toAsset ? (tr.asset + ' → ' + tr.toAsset) : tr.asset;
+            h += '<div class="card" style="padding:11px 12px;">';
+            h += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">';
+            h += '<span style="font-weight:900;font-size:13.5px;"><span class="pill ' + badge + '">' + esc_(tr.type) + '</span> ' + esc_(title) + '</span>';
+            h += '<span style="font-size:10.5px;color:var(--muted);">' + esc_(tr.timestamp) + '</span></div>';
+            h += '<div style="font-size:11px;color:var(--muted);direction:ltr;text-align:right;">Qty: ' + fmtQty_(tr.qty) + ' @ $' + fmtPrice_(tr.price) + ' • Total: $' + fmtNum_(tr.totalUsd, 2) + (tr.toQty ? (' • +' + fmtQty_(tr.toQty) + ' ' + esc_(tr.toAsset)) : '') + '</div>';
+            if (tr.realizedPl !== 0) {
+              h += '<div style="font-size:11px;font-weight:800;margin-top:3px;color:' + (tr.realizedPl >= 0 ? '#6ee7b7' : '#fca5a5') + ';">Realized P/L: ' + (tr.realizedPl >= 0 ? '+' : '') + '$' + fmtNum_(tr.realizedPl, 2) + '</div>';
+            }
+            if (tr.note) h += '<div style="font-size:10.5px;color:#d1d5db;margin-top:3px;">📝 ' + esc_(tr.note) + '</div>';
+            h += '</div>';
+          });
+        }
+        document.getElementById('pane_targets').innerHTML = h;
+        return;
+      }
+
+      if (!active.length) {
+        document.getElementById('pane_targets').innerHTML = h + '<div class="card">لا توجد عملات نشطة.</div>';
+        return;
+      }
+
+      // 1) Reverse Break-Even
+      const revCoin = active.find(function(a) { return a.asset === ST.simRevCoin; }) || active[0];
+      const deficit = Math.max(0, s.mainCap - s.totalVal);
+      const revPrice = revCoin.qty > 0 ? ((revCoin.currentValue + deficit) / revCoin.qty) : 0;
+      const revMult = revCoin.livePrice > 0 ? (revPrice / revCoin.livePrice) : 0;
+
+      h += '<div class="card card-gold">';
+      h += '<div style="font-size:13.5px;font-weight:900;color:var(--gold-soft);margin-bottom:7px;">🎯 محرك التعادل العكسي (Reverse Break-Even)</div>';
+      h += '<div class="field"><label>لو العملة دي لوحدها طلعت والباقي ثابت:</label><select onchange="ST.simRevCoin=this.value;renderTargets_();">';
+      active.forEach(function(a) { h += '<option value="' + esc_(a.asset) + '" ' + (a.asset === revCoin.asset ? 'selected' : '') + '>' + esc_(a.asset) + ' ($' + fmtPrice_(a.livePrice) + ')</option>'; });
+      h += '</select></div>';
+      if (deficit <= 0) {
+        h += '<div class="pill p-green" style="width:100%;justify-content:center;padding:8px;">🎉 محفظتك فوق نقطة التعادل بالفعل!</div>';
+      } else {
+        h += '<div class="kpi-tile"><div style="font-size:11px;color:var(--muted);">سعر <b>' + esc_(revCoin.asset) + '</b> لتعادل المحفظة كلها ($' + fmtNum_(s.mainCap, 0) + '):</div>';
+        h += '<div style="font-size:26px;font-weight:900;color:var(--gold-soft);direction:ltr;margin:3px 0;">$' + fmtPrice_(revPrice) + '</div>';
+        h += '<div style="font-size:11px;color:#fcd34d;font-weight:800;">يعني ' + fmtNum_(revMult, 2) + 'x من السعر الحالي</div></div>';
+      }
+      h += '</div>';
+
+      // 2) Free Roll Calculator
+      const frCoin = active.find(function(a) { return a.asset === ST.simFreeRollCoin; }) || active[0];
+      const frPrice = ST.simFreeRollPrice > 0 ? ST.simFreeRollPrice : (frCoin.avgEntry > 0 ? frCoin.avgEntry * 2 : frCoin.livePrice * 2);
+      const frSellQty = frPrice > 0 ? Math.min(frCoin.qty, frCoin.invested / frPrice) : 0;
+      const frKeepQty = Math.max(0, frCoin.qty - frSellQty);
+
+      h += '<div class="card">';
+      h += '<div style="font-size:13.5px;font-weight:900;color:var(--gold-soft);margin-bottom:7px;">🛡️ حاسبة سحب رأس المال (Free Roll)</div>';
+      h += '<div class="grid-2 field">';
+      h += '<div><label>العملة</label><select onchange="ST.simFreeRollCoin=this.value;ST.simFreeRollPrice=0;renderTargets_();">';
+      active.forEach(function(a) { h += '<option value="' + esc_(a.asset) + '" ' + (a.asset === frCoin.asset ? 'selected' : '') + '>' + esc_(a.asset) + '</option>'; });
+      h += '</select></div>';
+      h += '<div><label>سعر البيع المستهدف ($)</label><input class="input" type="number" step="any" value="' + fmtPrice_(frPrice) + '" onchange="ST.simFreeRollPrice=Number(this.value)||0;renderTargets_();" /></div></div>';
+      h += '<div class="kpi-tile" style="text-align:right;font-size:11.5px;line-height:1.7;">';
+      h += '• لسحب أصل رأس مالك (<b>$' + fmtNum_(frCoin.invested, 0) + '</b>) عند $' + fmtPrice_(frPrice) + ':<br>';
+      h += '• بِيع: <b style="color:#fca5a5;">' + fmtQty_(frSellQty) + ' ' + esc_(frCoin.asset) + '</b> ← يتبقّى مجاناً (Zero Risk): <b style="color:#6ee7b7;">' + fmtQty_(frKeepQty) + ' ' + esc_(frCoin.asset) + '</b> ($' + fmtNum_(frKeepQty * frPrice, 0) + ')</div></div>';
+
+      // 3) What-If DCA
+      const dcaCoin = active.find(function(a) { return a.asset === ST.simDcaCoin; }) || active[0];
+      const dcaPrice = ST.simDcaPrice > 0 ? ST.simDcaPrice : (dcaCoin.livePrice || dcaCoin.avgEntry);
+      const addQty = dcaPrice > 0 ? (ST.simDcaUsd / dcaPrice) : 0;
+      const newQty = dcaCoin.qty + addQty;
+      const newAvg = newQty > 0 ? ((dcaCoin.invested + ST.simDcaUsd) / newQty) : dcaPrice;
+      const dropPct = dcaCoin.avgEntry > 0 ? ((dcaCoin.avgEntry - newAvg) / dcaCoin.avgEntry) * 100 : 0;
+
+      h += '<div class="card">';
+      h += '<div style="font-size:13.5px;font-weight:900;color:var(--gold-soft);margin-bottom:7px;">🧮 محاكي التعزيز (What-If DCA)</div>';
+      h += '<div class="grid-3 field">';
+      h += '<div><label>العملة</label><select onchange="ST.simDcaCoin=this.value;ST.simDcaPrice=0;renderTargets_();">';
+      active.forEach(function(a) { h += '<option value="' + esc_(a.asset) + '" ' + (a.asset === dcaCoin.asset ? 'selected' : '') + '>' + esc_(a.asset) + '</option>'; });
+      h += '</select></div>';
+      h += '<div><label>مبلغ التعزيز ($)</label><input class="input" type="number" value="' + ST.simDcaUsd + '" onchange="ST.simDcaUsd=Number(this.value)||0;renderTargets_();" /></div>';
+      h += '<div><label>سعر الشراء ($)</label><input class="input" type="number" step="any" value="' + fmtPrice_(dcaPrice) + '" onchange="ST.simDcaPrice=Number(this.value)||0;renderTargets_();" /></div></div>';
+      h += '<div class="kpi-tile" style="text-align:right;font-size:11.5px;line-height:1.7;">';
+      h += '• متوسطك الحالي: <b>$' + fmtPrice_(dcaCoin.avgEntry) + '</b> ← الجديد: <b style="color:#6ee7b7;">$' + fmtPrice_(newAvg) + '</b> (' + (dropPct >= 0 ? ('تحسّن ' + fmtNum_(dropPct, 1) + '%') : ('ارتفع ' + fmtNum_(Math.abs(dropPct), 1) + '%')) + ')<br>';
+      h += '• الكمية الجديدة: <b>' + fmtQty_(newQty) + ' ' + esc_(dcaCoin.asset) + '</b></div></div>';
+
+      document.getElementById('pane_targets').innerHTML = h;
+    }
+
+    // =====================================================================
+    // المودالات (تفاصيل العملة + الأدوات + الصفقات + السلاسل + تنبيه النسب)
+    // =====================================================================
+    function openAssetModal(sym) {
+      const a = (ST.data.assets || []).find(function(x) { return x.asset === sym; });
+      if (!a) return;
+      const bSym = mapBinanceSym_(a.asset);
+      const tvUsdt = 'https://www.tradingview.com/chart/?symbol=BINANCE:' + encodeURIComponent(bSym + 'USDT');
+      const tvBtc = 'https://www.tradingview.com/chart/?symbol=BINANCE:' + encodeURIComponent(bSym + 'BTC');
+      const cgUrl = 'https://www.coinglass.com/currencies/' + encodeURIComponent(a.asset);
+
+      let h = '<div class="modal-head"><div style="font-size:15.5px;font-weight:900;color:var(--gold-soft);">💎 ' + esc_(a.asset) + ' — $' + fmtPrice_(a.livePrice) + '</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
+      h += '<div class="grid-3" style="margin-bottom:10px;">';
+      h += '<button class="btn btn-green btn-sm" onclick="openTradeModal(\'BUY\',\'' + esc_(a.asset) + '\')">+ شراء</button>';
+      h += '<button class="btn btn-red btn-sm" onclick="openTradeModal(\'SELL\',\'' + esc_(a.asset) + '\')">- بيع</button>';
+      h += '<button class="btn btn-gold btn-sm" onclick="openTradeModal(\'SWAP\',\'' + esc_(a.asset) + '\')">⇄ تبديل</button>';
+      h += '</div>';
+
+      // روابط أدوات التحليل الخاصة بك بضغطة واحدة
+      h += '<div class="grid-3" style="margin-bottom:11px;">';
+      h += '<a class="btn btn-outline btn-xs" href="' + tvUsdt + '" target="_blank">📈 TV USDT</a>';
+      h += '<a class="btn btn-outline btn-xs" href="' + tvBtc + '" target="_blank">📊 TV / BTC</a>';
+      h += '<a class="btn btn-outline btn-xs" href="' + cgUrl + '" target="_blank">🔎 Coinglass</a>';
+      h += '</div>';
+
+      h += '<div class="grid-2 field">';
+      h += '<div><label>التصنيف (Tier)</label><select id="mTier">';
+      ['LARGE', 'MID', 'LOW', 'CASH'].forEach(function(t) { h += '<option value="' + t + '" ' + (a.tier === t ? 'selected' : '') + '>' + t + '</option>'; });
+      h += '</select></div>';
+      h += '<div><label>المحفظة / المنصة</label><select id="mWallet">';
+      ['Binance', 'Bybit', 'OKX', 'Tangem', 'Rabby'].forEach(function(w) { h += '<option value="' + w + '" ' + (a.wallet === w ? 'selected' : '') + '>' + w + '</option>'; });
+      h += '</select></div></div>';
+
+      h += '<div class="grid-3 field">';
+      h += '<div><label>التقييم /10</label><input id="mRating" class="input" type="number" step="0.5" min="1" max="10" value="' + a.rating + '" /></div>';
+      h += '<div><label>🔔 تنبيه بيع TP ($)</label><input id="mAlHigh" class="input" type="number" step="any" value="' + (a.alertHigh || '') + '" /></div>';
+      h += '<div><label>🔔 تنبيه دخول DCA ($)</label><input id="mAlLow" class="input" type="number" step="any" value="' + (a.alertLow || '') + '" /></div>';
+      h += '</div>';
+
+      h += '<div class="field"><label>ملاحظة (مستويات VPVR / VWAP / خطة التبديل)</label><input id="mNotes" class="input" value="' + esc_(a.notes || '') + '" /></div>';
+      h += '<button class="btn btn-gold btn-full" onclick="submitAssetMeta(\'' + esc_(a.asset) + '\', this)">💾 حفظ الإعدادات والتنبيهات</button>';
+      openModal_(h);
+    }
+
+    function submitAssetMeta(sym, btn) {
+      const payload = {
+        asset: sym,
+        tier: document.getElementById('mTier').value,
+        wallet: document.getElementById('mWallet').value,
+        rating: Number(document.getElementById('mRating').value) || 0,
+        alertHigh: Number(document.getElementById('mAlHigh').value) || 0,
+        alertLow: Number(document.getElementById('mAlLow').value) || 0,
+        notes: document.getElementById('mNotes').value.trim()
+      };
+      if (ST.demoMode) {
+        const a = (ST.data.assets || []).find(function(x) { return x.asset === sym; });
+        if (a) Object.assign(a, payload);
+        closeModal(); renderAll_(); showToast('✅ تم التحديث في وضع التجربة');
+        return;
+      }
+      if (btn) btn.disabled = true;
+      callApi_('saveAssetMeta', [payload])
+        .then(function() { closeModal(); showToast('✅ تم الحفظ في شيت Pumpino'); loadPortfolio_(false); })
+        .catch(function(err) { if (btn) btn.disabled = false; showToast('⚠️ ' + err.message); });
+    }
+
+    function openPrefilledSwapModal_(fromSym, toSym, fromQty, toQty, lockUsd) {
+      openTradeModal('SWAP', fromSym, '');
+      setTimeout(function() {
+        const elQty = document.getElementById('trQty');
+        const elTo = document.getElementById('trToAsset');
+        const elToQty = document.getElementById('trToQty');
+        const elToPr = document.getElementById('trToPrice');
+        const elLock = document.getElementById('trLockUsd');
+        if (elQty) elQty.value = fromQty;
+        if (elTo) elTo.value = toSym;
+        if (elToQty) elToQty.value = toQty;
+        if (elToPr) elToPr.value = getCoinPrice_(toSym) || '';
+        if (elLock) elLock.value = lockUsd || 0;
+      }, 30);
+    }
+
+    function openTradeModal(defaultType, defaultAsset, defaultChainId) {
+      const assets = (ST.data && ST.data.assets) || [];
+      const chains = ((ST.data && ST.data.chains) || []).filter(function(c) { return c.status !== 'CLOSED'; });
+      const curAsset = defaultAsset || (getActiveAssets_()[0] ? getActiveAssets_()[0].asset : 'OP');
+      const defPrice = getCoinPrice_(curAsset) || '';
+
+      let h = '<div class="modal-head"><div style="font-size:15.5px;font-weight:900;color:var(--gold-soft);">⚡ تنفيذ صفقة Spot / تبديل عملة</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
+      h += '<div class="grid-3 field">';
+      h += '<button class="btn ' + (defaultType === 'BUY' ? 'btn-green' : 'btn-outline') + '" id="tb_BUY" onclick="pickTradeType(\'BUY\')">+ شراء</button>';
+      h += '<button class="btn ' + (defaultType === 'SELL' ? 'btn-red' : 'btn-outline') + '" id="tb_SELL" onclick="pickTradeType(\'SELL\')">- بيع</button>';
+      h += '<button class="btn ' + (defaultType === 'SWAP' ? 'btn-gold' : 'btn-outline') + '" id="tb_SWAP" onclick="pickTradeType(\'SWAP\')">⇄ تبديل</button>';
+      h += '</div>';
+      h += '<input type="hidden" id="trType" value="' + defaultType + '" />';
+
+      h += '<div class="grid-2 field">';
+      h += '<div><label>العملة (Source)</label><input id="trAsset" list="assetsDatalist" class="input" style="direction:ltr;text-transform:uppercase;" value="' + esc_(curAsset) + '" /></div>';
+      h += '<div><label>المنصة / المحفظة</label><select id="trWallet"><option>Binance</option><option>Bybit</option><option>OKX</option><option>Tangem</option><option>Rabby</option></select></div>';
+      h += '</div>';
+      h += '<datalist id="assetsDatalist">' + getAllUniverseSymbols_().map(function(x) { return '<option value="' + esc_(x) + '">'; }).join('') + '</datalist>';
+
+      h += '<div class="grid-2 field">';
+      h += '<div><label>الكمية (Qty)</label><input id="trQty" class="input" type="number" step="any" placeholder="1000" /></div>';
+      h += '<div><label>سعر التنفيذ ($)</label><input id="trPrice" class="input" type="number" step="any" value="' + defPrice + '" /></div>';
+      h += '</div>';
+
+      h += '<div id="swapExtra" class="' + (defaultType === 'SWAP' ? '' : 'hidden') + '">';
+      h += '<div class="grid-3 field">';
+      h += '<div><label>إلى عملة (Target)</label><input id="trToAsset" list="assetsDatalist" class="input" style="direction:ltr;text-transform:uppercase;" placeholder="ETH" /></div>';
+      h += '<div><label>الكمية المستلمة</label><input id="trToQty" class="input" type="number" step="any" placeholder="تُحسب تلقائياً" /></div>';
+      h += '<div><label>سعر الهدف ($)</label><input id="trToPrice" class="input" type="number" step="any" placeholder="السعر" /></div>';
+      h += '</div>';
+      h += '<div class="grid-2 field">';
+      h += '<div><label>🛡️ قفل كاش في USDT ($)</label><input id="trLockUsd" class="input" type="number" step="any" value="0" /></div>';
+      h += '<div><label>🧬 ربط بسلسلة تبديل</label><select id="trChainId"><option value="">— بدون سلسلة —</option>';
+      chains.forEach(function(c) { h += '<option value="' + esc_(c.id) + '" ' + (c.id === defaultChainId ? 'selected' : '') + '>' + esc_(c.name) + ' (' + esc_(c.currentAsset) + ')</option>'; });
+      h += '</select></div></div></div>';
+
+      h += '<div id="sellExtra" class="' + (defaultType === 'SELL' ? '' : 'hidden') + ' field">';
+      h += '<label style="display:flex;align-items:center;gap:7px;cursor:pointer;"><input type="checkbox" id="trCreditUsdt" checked /> إضافة قيمة البيع لرصيد كاش USDT</label></div>';
+
+      h += '<div class="field"><label>ملاحظة (مثال: تبديل عند قمة نسبة 90 يوم)</label><input id="trNote" class="input" /></div>';
+      h += '<button class="btn btn-gold btn-full" onclick="submitTradeNow(this)">✅ تنفيذ وتحديث الشيت والسلسلة</button>';
+      openModal_(h);
+    }
+
+    function pickTradeType(t) {
+      document.getElementById('trType').value = t;
+      ['BUY', 'SELL', 'SWAP'].forEach(function(k) {
+        const b = document.getElementById('tb_' + k);
+        if (!b) return;
+        b.className = 'btn ' + (k === t ? (k === 'BUY' ? 'btn-green' : (k === 'SELL' ? 'btn-red' : 'btn-gold')) : 'btn-outline');
+      });
+      document.getElementById('swapExtra').classList.toggle('hidden', t !== 'SWAP');
+      document.getElementById('sellExtra').classList.toggle('hidden', t !== 'SELL');
+    }
+
+    function submitTradeNow(btn) {
+      const payload = {
+        type: document.getElementById('trType').value,
+        asset: document.getElementById('trAsset').value.trim().toUpperCase(),
+        qty: Number(document.getElementById('trQty').value) || 0,
+        price: Number(document.getElementById('trPrice').value) || 0,
+        wallet: document.getElementById('trWallet').value,
+        toAsset: document.getElementById('trToAsset').value.trim().toUpperCase(),
+        toQty: Number(document.getElementById('trToQty').value) || 0,
+        toPrice: Number(document.getElementById('trToPrice').value) || 0,
+        lockUsdtUsd: Number(document.getElementById('trLockUsd').value) || 0,
+        chainId: document.getElementById('trChainId').value,
+        creditUsdt: document.getElementById('trCreditUsdt').checked,
+        note: document.getElementById('trNote').value.trim()
+      };
+      if (!payload.asset || payload.qty <= 0) { showToast('⚠️ أدخل العملة والكمية بشكل صحيح'); return; }
+      if (ST.demoMode) {
+        showToast('🧪 في الوضع الحي يتم التحديث مباشرة في Google Sheets — اربط Apps Script للتنفيذ الحقيقي!');
+        closeModal();
+        return;
+      }
+      if (btn) btn.disabled = true;
+      showToast('⏳ جاري التنفيذ وتحديث PortfolioData والسلسلة...');
+      callApi_('recordTrade', [payload])
+        .then(function() { closeModal(); showToast('✅ تم تنفيذ الصفقة وتحديث شيت Pumpino!'); loadPortfolio_(false); })
+        .catch(function(err) { if (btn) btn.disabled = false; showToast('⚠️ ' + err.message); });
+    }
+
+    function openNewChainModal() {
+      const active = getActiveAssets_().filter(function(a) { return a.tier !== 'CASH'; });
+      const top = active[0] || { asset: 'OP', qty: 0, currentValue: 1000 };
+      let h = '<div class="modal-head"><div style="font-size:15.5px;font-weight:900;color:var(--gold-soft);">🧬 إنشاء سلسلة تبديل جديدة</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
+      h += '<div class="field"><label>اسم السلسلة</label><input id="chName" class="input" value="سلسلة الإكسات #' + (((ST.data.chains || []).length) + 1) + '" /></div>';
+      h += '<div class="grid-2 field">';
+      h += '<div><label>العملة الحالية</label><input id="chAsset" list="assetsDatalist" class="input" style="direction:ltr;" value="' + esc_(top.asset) + '" /></div>';
+      h += '<div><label>رأس المال البادئ ($)</label><input id="chStartUsd" class="input" type="number" value="' + Math.round(top.currentValue || 1000) + '" /></div></div>';
+      h += '<div class="field"><label>الكمية الحالية</label><input id="chQty" class="input" type="number" step="any" value="' + (top.qty || 0) + '" /></div>';
+      h += '<button class="btn btn-gold btn-full" onclick="submitNewChain(this)">🧬 بدء السلسلة</button>';
+      openModal_(h);
+    }
+
+    function submitNewChain(btn) {
+      const payload = {
+        name: document.getElementById('chName').value.trim(),
+        asset: document.getElementById('chAsset').value.trim().toUpperCase(),
+        startUsd: Number(document.getElementById('chStartUsd').value) || 0,
+        qty: Number(document.getElementById('chQty').value) || 0
+      };
+      if (ST.demoMode) {
+        ST.data.chains.unshift({ id: 'CH_' + Date.now(), name: payload.name, startUsd: payload.startUsd, currentAsset: payload.asset, currentQty: payload.qty, hopsCount: 1, lockedProfitUsd: 0, status: 'ACTIVE', history: [{ hop: 1, asset: payload.asset, qty: payload.qty, usd: payload.startUsd }] });
+        closeModal(); renderChains_(); showToast('✅ تمت الإضافة في وضع التجربة');
+        return;
+      }
+      if (btn) btn.disabled = true;
+      callApi_('createRotationChain', [payload])
+        .then(function() { closeModal(); showToast('🧬 تم إنشاء سلسلة التبديل في الشيت!'); loadPortfolio_(false); })
+        .catch(function(err) { if (btn) btn.disabled = false; showToast('⚠️ ' + err.message); });
+    }
+
+    function openRatioAlertModal(defBase, defQuote) {
+      const curR = getCoinPrice_(defQuote) > 0 ? (getCoinPrice_(defBase) / getCoinPrice_(defQuote)) : 0;
+      let h = '<div class="modal-head"><div style="font-size:15.5px;font-weight:900;color:var(--gold-soft);">🔔 ضبط تنبيه نسبة متقاطعة (A / B)</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
+      h += '<div style="font-size:11.5px;color:var(--muted);margin-bottom:10px;">يصلك إيميل تلقائي أول ما نسبة العملة الأولى على التانية توصل لهدفك!</div>';
+      h += '<div class="grid-2 field">';
+      h += '<div><label>العملة الأولى (Base A)</label><input id="raBase" list="assetsDatalist" class="input" style="direction:ltr;" value="' + esc_(defBase || 'OP') + '" /></div>';
+      h += '<div><label>العملة التانية (Quote B)</label><input id="raQuote" list="assetsDatalist" class="input" style="direction:ltr;" value="' + esc_(defQuote || 'ETH') + '" /></div></div>';
+      h += '<div class="grid-2 field">';
+      h += '<div><label>الشرط</label><select id="raCond"><option value=">=">أكبر من أو يساوي (&gt;= بيع A)</option><option value="<=">أقل من أو يساوي (&lt;= شراء A)</option></select></div>';
+      h += '<div><label>النسبة المستهدفة (الحالي: ' + fmtRatio_(curR) + ')</label><input id="raTarget" class="input" type="number" step="any" value="' + (curR > 0 ? (curR * 1.15).toPrecision(4) : '') + '" /></div></div>';
+      h += '<div class="field"><label>ملاحظة</label><input id="raNote" class="input" placeholder="مثال: تبديل 40% إلى ETH" /></div>';
+      h += '<button class="btn btn-gold btn-full" onclick="submitRatioAlert(this)">🔔 حفظ منبّه النسبة</button>';
+      openModal_(h);
+    }
+
+    function submitRatioAlert(btn) {
+      const payload = {
+        baseAsset: document.getElementById('raBase').value.trim().toUpperCase(),
+        quoteAsset: document.getElementById('raQuote').value.trim().toUpperCase(),
+        condition: document.getElementById('raCond').value,
+        targetRatio: Number(document.getElementById('raTarget').value) || 0,
+        note: document.getElementById('raNote').value.trim()
+      };
+      if (ST.demoMode) {
+        ST.data.ratioAlerts.unshift(Object.assign({ id: 'RA_' + Date.now(), triggered: false }, payload));
+        closeModal(); renderRotation_(); showToast('🔔 تم حفظ التنبيه في وضع التجربة');
+        return;
+      }
+      if (btn) btn.disabled = true;
+      callApi_('saveRatioAlert', [payload])
+        .then(function() { closeModal(); showToast('🔔 تم حفظ منبّه النسبة في الشيت!'); loadPortfolio_(false); })
+        .catch(function(err) { if (btn) btn.disabled = false; showToast('⚠️ ' + err.message); });
+    }
+
+    function onDeleteRatioAlert(id) {
+      if (ST.demoMode) {
+        ST.data.ratioAlerts = ST.data.ratioAlerts.filter(function(x) { return x.id !== id; });
+        renderRotation_();
+        return;
+      }
+      callApi_('deleteRatioAlert', [id]).then(function() { loadPortfolio_(false); });
+    }
+
+    function openSettingsModal() {
+      const cfg = (ST.data && ST.data.config) || { targetLarge: 50, targetMid: 35, targetLow: 15, targetCash: 0, lockProfitPct: 20, alertEmail: '' };
+      const trigOn = Boolean(ST.data && ST.data.alertTriggerActive);
+      let h = '<div class="modal-head"><div style="font-size:15.5px;font-weight:900;color:var(--gold-soft);">⚙️ إعدادات المحفظة والتنبيهات</div><button class="btn btn-outline btn-sm" onclick="closeModal()">✕</button></div>';
+      h += '<div class="grid-2 field">';
+      h += '<div><label>رأس المال الأساسي ($)</label><input id="cfgCap" class="input" type="number" value="' + (ST.data.mainCap || 4545) + '" /></div>';
+      h += '<div><label>قفل الأرباح الافتراضي (%)</label><input id="cfgLock" class="input" type="number" value="' + (cfg.lockProfitPct || 20) + '" /></div></div>';
+      h += '<div class="grid-2 field">';
+      h += '<div><label>هدف Large %</label><input id="cfgL" class="input" type="number" value="' + cfg.targetLarge + '" /></div>';
+      h += '<div><label>هدف Mid %</label><input id="cfgM" class="input" type="number" value="' + cfg.targetMid + '" /></div>';
+      h += '<div><label>هدف Low %</label><input id="cfgLo" class="input" type="number" value="' + cfg.targetLow + '" /></div>';
+      h += '<div><label>هدف Cash %</label><input id="cfgC" class="input" type="number" value="' + cfg.targetCash + '" /></div></div>';
+      h += '<div class="field"><label>إيميل تنبيهات الأسعار والنسب</label><input id="cfgEmail" class="input" style="direction:ltr;" value="' + esc_(cfg.alertEmail || '') + '" /></div>';
+      h += '<button class="btn btn-gold btn-full" style="margin-bottom:10px;" onclick="saveSettingsNow(this)">💾 حفظ الإعدادات</button>';
+
+      if (!ST.demoMode) {
+        h += '<div class="card" style="margin-bottom:0;">';
+        h += '<div style="font-size:12px;font-weight:800;margin-bottom:8px;">🔔 فحص الأسعار والنسب المتقاطعة كل ساعة: ' + (trigOn ? '<span style="color:#6ee7b7;">✅ مفعّل</span>' : '<span style="color:#fcd34d;">متوقف</span>') + '</div>';
+        h += '<div class="grid-2">';
+        h += '<button class="btn ' + (trigOn ? 'btn-red' : 'btn-green') + ' btn-sm" onclick="toggleAlertTrigger(' + (!trigOn) + ')">' + (trigOn ? 'إيقاف' : '🔔 تفعيل كل ساعة') + '</button>';
+        h += '<button class="btn btn-outline btn-sm" onclick="runAlertsCheckNow()">⚡ فحص الآن</button></div></div>';
+      }
+      openModal_(h);
+    }
+
+    function saveSettingsNow(btn) {
+      const payload = {
+        mainCap: Number(document.getElementById('cfgCap').value) || 4545,
+        lockProfitPct: Number(document.getElementById('cfgLock').value) || 20,
+        targetLarge: Number(document.getElementById('cfgL').value) || 0,
+        targetMid: Number(document.getElementById('cfgM').value) || 0,
+        targetLow: Number(document.getElementById('cfgLo').value) || 0,
+        targetCash: Number(document.getElementById('cfgC').value) || 0,
+        alertEmail: document.getElementById('cfgEmail').value.trim()
+      };
+      if (ST.demoMode) {
+        ST.data.mainCap = payload.mainCap;
+        ST.data.config = Object.assign(ST.data.config, payload);
+        closeModal(); renderAll_(); showToast('✅ تم الحفظ في وضع التجربة');
+        return;
+      }
+      if (btn) btn.disabled = true;
+      callApi_('savePortfolioConfig', [payload])
+        .then(function() { closeModal(); showToast('✅ تم حفظ الإعدادات في الشيت'); loadPortfolio_(false); })
+        .catch(function(err) { if (btn) btn.disabled = false; showToast('⚠️ ' + err.message); });
+    }
+
+    function toggleAlertTrigger(enable) {
+      callApi_(enable ? 'installPriceAlertTrigger' : 'removePriceAlertTrigger', [])
+        .then(function(res) { showToast(res.message || '✅ تم'); loadPortfolio_(false); closeModal(); })
+        .catch(function(err) { showToast('⚠️ ' + err.message); });
+    }
+
+    function runAlertsCheckNow() {
+      callApi_('checkPriceAlertsNow', [])
+        .then(function(res) { showToast(res.message || '✅ تم الفحص'); })
+        .catch(function(err) { showToast('⚠️ ' + err.message); });
+    }
+
+    function openModal_(html) { document.getElementById('modalBody').innerHTML = html; document.getElementById('modalBg').classList.add('open'); }
+    function closeModal() { document.getElementById('modalBg').classList.remove('open'); }
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(window._tt);
+      window._tt = setTimeout(function() { t.style.display = 'none'; }, 3200);
+    }
+    function esc_(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+    function fmtNum_(n, d) { return (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); }
+    function fmtQty_(n) { const v = Number(n) || 0; return v >= 100 ? Math.round(v).toLocaleString('en-US') : Number(v.toFixed(4)).toString(); }
+    function fmtPrice_(n) { const v = Number(n) || 0; if (v === 0) return '0'; if (v < 0.01) return v.toFixed(6); if (v < 1) return v.toFixed(4); return v.toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+    function fmtRatio_(n) { const v = Number(n) || 0; if (v === 0) return '0'; if (v < 0.001) return v.toExponential(3); if (v < 1) return v.toFixed(5); return v.toFixed(3); }
+  </script>
+</body>
+</html>
